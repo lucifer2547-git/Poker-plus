@@ -1,150 +1,16 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { MOCK_MODE, supabase } from '../lib/supabase';
+import { useMemo } from 'react';
+import { mine, remove, save, useStore } from '../lib/store.ts';
 
-const STORAGE_KEY = 'poker_ledger_records';
-const MIGRATED_KEY = 'pokerLedgerMigrated';
-
-function loadLocal() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
-
-function saveLocal(records) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-}
-
+/** Bankroll 记录。先存本机，再由存储层在后台同步 */
 export function useLedger() {
-  const { user } = useAuth();
-  const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // 加载记录
-  useEffect(() => {
-    if (MOCK_MODE || !user) {
-      setRecords(loadLocal());
-      setLoading(false);
-      return;
-    }
-
-    // 立即显示本地缓存，不阻塞 UI
-    const localRecords = loadLocal();
-    setRecords(localRecords);
-    setLoading(false);
-
-    // 后台：同步云端数据，首次登录时迁移本地记录
-    (async () => {
-      const { data, error } = await supabase
-        .from('ledger_records')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.warn('[useLedger] fetch error:', error.message);
-        setError(error.message);
-        return;
-      }
-
-      const migratedKey = `${MIGRATED_KEY}_${user.id}`;
-      const alreadyMigrated = localStorage.getItem(migratedKey);
-
-      if (!alreadyMigrated && localRecords.length > 0) {
-        // 立即设置 flag，防止并发 effect 重复迁移
-        localStorage.setItem(migratedKey, '1');
-        try {
-          const inserts = localRecords.map(r => {
-            const { id: _id, createdAt: _c, ...recordData } = r;
-            return { user_id: user.id, record_data: recordData };
-          });
-          const { error } = await supabase.from('ledger_records').insert(inserts);
-          if (error) throw error;
-
-          // 重新拉取（含刚迁移的数据）
-          const { data: merged } = await supabase
-            .from('ledger_records')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false });
-          if (merged) {
-            setRecords(merged.map(row => ({ ...row.record_data, id: row.id, createdAt: row.created_at })));
-          }
-        } catch {
-          // 上传失败，撤销 flag 允许下次重试
-          localStorage.removeItem(migratedKey);
-          setRecords((data || []).map(row => ({ ...row.record_data, id: row.id, createdAt: row.created_at })));
-        }
-      } else {
-        setRecords((data || []).map(row => ({ ...row.record_data, id: row.id, createdAt: row.created_at })));
-      }
-    })().catch(() => {});
-  }, [user]);
-
-  const addRecord = async (record) => {
-    const newRecord = {
-      ...record,
-      profit: record.cashOut - record.buyIn,
-      createdAt: new Date().toISOString(),
-    };
-
-    if (MOCK_MODE || !user) {
-      const withId = { ...newRecord, id: Date.now().toString() };
-      const updated = [withId, ...records];
-      saveLocal(updated);
-      setRecords(updated);
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from('ledger_records')
-      .insert({ user_id: user.id, record_data: newRecord })
-      .select()
-      .single();
-
-    if (!error && data) {
-      setRecords(prev => [{ ...newRecord, id: data.id, createdAt: data.created_at }, ...prev]);
-    }
-  };
-
-  const deleteRecord = async (id) => {
-    if (MOCK_MODE || !user) {
-      const updated = records.filter(r => r.id !== id);
-      saveLocal(updated);
-      setRecords(updated);
-      return;
-    }
-
-    await supabase.from('ledger_records').delete().eq('id', id).eq('user_id', user.id);
-    setRecords(prev => prev.filter(r => r.id !== id));
-  };
-
-  const updateRecord = async (id, data) => {
-    const updated = { ...data, profit: data.cashOut - data.buyIn };
-
-    if (MOCK_MODE || !user) {
-      const updatedList = records.map(r => r.id === id ? { ...r, ...updated } : r);
-      saveLocal(updatedList);
-      setRecords(updatedList);
-      return;
-    }
-
-    const current = records.find(r => r.id === id);
-    if (!current) return;
-    const newData = { ...current, ...updated };
-    const { id: _id, createdAt: _c, ...recordData } = newData;
-
-    await supabase
-      .from('ledger_records')
-      .update({ record_data: recordData })
-      .eq('id', id)
-      .eq('user_id', user.id);
-
-    setRecords(prev => prev.map(r => r.id === id ? { ...r, ...updated } : r));
-  };
+  const store = useStore();
+  const records = useMemo(() => mine(store, 'ledger').map(r => ({ ...r.data, id: r.id }))
+    .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))), [store]);
+  const loading = !store.ready, error = null;
+  const withProfit = ({ id, ...r }) => ({ ...r, profit: r.cashOut - r.buyIn });
+  const addRecord = (r) => save('ledger', { ...withProfit(r), createdAt: new Date().toISOString() });
+  const updateRecord = (id, data) => { const old = records.find(r => r.id === id); return old && save('ledger', withProfit({ ...old, ...data }), id); };
+  const deleteRecord = (id) => remove(id);
 
   const summary = useMemo(() => {
     if (!records.length) return null;

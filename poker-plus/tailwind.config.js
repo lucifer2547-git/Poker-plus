@@ -7,10 +7,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Bebas Neue"', 'sans-serif'], // 数字/金额/大标题
-        body: ['Inter', 'sans-serif'],           // 正文
+        display: ['"Bebas Neue"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'], // 数字/金额/大标题
+        sans: ['-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', '"Noto Sans CJK SC"', 'sans-serif'], // 正文，用系统字体，国内不用等 Google Fonts
       },
       colors: {
+        // 原来的 gray 偏藏青，和牌桌的炭黑不搭，统一成中性灰
+        gray: { 700: '#3a3d42', 800: '#2b2d31', 900: '#1e2024' },
         // 牌桌深色系 Design Tokens
         felt: {
           900: '#141517', // 最深背景（标签底色）

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Mail, Chrome } from 'lucide-react';
+import { X, Mail } from 'lucide-react';
 
 /**
  * 登录引导弹窗：未登录用户点击发帖/评论/点赞时弹出
@@ -34,13 +34,6 @@ export default function AuthModal({ open, onClose, onNavigate }) {
               >
                 <Mail size={16} />
                 邮箱登录 / 注册
-              </button>
-              <button
-                onClick={() => { onClose(); onNavigate({ screen: 'login', params: { tab: 'google' } }); }}
-                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-gray-800 text-white font-bold text-sm border border-gray-700 active:scale-95 transition-transform"
-              >
-                <Chrome size={16} />
-                使用 Google 登录
               </button>
             </div>
           </motion.div>

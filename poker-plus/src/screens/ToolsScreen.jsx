@@ -13,10 +13,10 @@ export default function ToolsScreen({ onNavigate }) {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 text-white pb-20 pt-14 select-none">
-      <h2 className="text-xl font-black px-5 mb-5">基础工具</h2>
+    <div className="flex flex-col min-h-screen bg-felt-700 text-white pb-20 pt-[calc(2rem+env(safe-area-inset-top))] select-none">
+      <h2 className="text-xl font-black px-5 mb-5">工具</h2>
 
-      <div className="mx-4 bg-gray-800 rounded-2xl overflow-hidden">
+      <div className="mx-4 bg-felt-500 rounded-2xl overflow-hidden">
         {TOOLS.map((tool, i) => {
           const { id, title, subtitle, Icon, available } = tool;
           return (
@@ -28,7 +28,7 @@ export default function ToolsScreen({ onNavigate }) {
               }`}
             >
               {/* Icon */}
-              <div className="w-10 h-10 rounded-xl bg-gray-700 flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-felt-300 flex items-center justify-center flex-shrink-0">
                 <Icon size={20} color="white" strokeWidth={1.8} />
               </div>
 

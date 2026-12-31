@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Mail, Eye, EyeOff, User, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -12,11 +12,8 @@ function randomNickname() {
 }
 
 export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
-  const { signUpWithEmail, isLoggedIn } = useAuth();
+  const { signUpWithEmail } = useAuth();
 
-  useEffect(() => {
-    if (isLoggedIn) onSuccess?.();
-  }, [isLoggedIn]);
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState(randomNickname);
@@ -40,16 +37,15 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
     const err = validate();
     if (err) { setError(err); return; }
     setLoading(true); setError('');
-    const { error: signUpErr, needsVerification } = await signUpWithEmail(email, password, nickname);
+    const { error: signUpErr } = await signUpWithEmail(email, password, nickname);
     setLoading(false);
     if (signUpErr) { setError(signUpErr.message || '注册失败，请稍后重试'); return; }
-    if (needsVerification) { setDone(true); return; }
     onSuccess?.();
   };
 
   if (done) {
     return (
-      <div className="flex flex-col min-h-screen bg-gray-900 items-center justify-center px-6 text-center">
+      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center px-6 text-center">
         <CheckCircle2 size={56} className="text-green-400 mb-4" />
         <h2 className="text-white text-2xl font-black mb-2">验证邮件已发送</h2>
         <p className="text-gray-400 text-sm leading-relaxed mb-8">
@@ -64,7 +60,7 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 px-5 pt-12 pb-8">
+    <div className="flex flex-col min-h-screen bg-felt-700 px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-8">
       <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 mb-8 active:scale-95 transition-transform">
         <ArrowLeft size={18} color="white" />
       </button>

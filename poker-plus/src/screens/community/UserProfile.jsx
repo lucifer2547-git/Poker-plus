@@ -1,21 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useUserPosts } from '../../hooks/useUserPosts';
-import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from '../../components/community/UserAvatar';
 import PostCard from '../../components/community/PostCard';
 
 export default function UserProfile({ userId, onBack, onNavigate }) {
   const { profile, posts, loading } = useUserPosts(userId);
-  const { user } = useAuth();
-  const [following, setFollowing] = useState(false);
 
-  const isOwnProfile = user?.id === userId;
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 pb-24">
+    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 pt-12 pb-4">
+      <div className="flex items-center justify-between px-3 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"
@@ -48,19 +44,6 @@ export default function UserProfile({ userId, onBack, onNavigate }) {
               </div>
             </div>
 
-            {/* Follow button (only for other users) */}
-            {!isOwnProfile && (
-              <button
-                onClick={() => setFollowing(v => !v)}
-                className={`mt-5 px-8 py-2.5 rounded-full font-bold text-sm transition-all active:scale-95 ${
-                  following
-                    ? 'bg-gray-700 text-gray-300 border border-gray-600'
-                    : 'bg-blue-600 text-white'
-                }`}
-              >
-                {following ? '已关注' : '关注'}
-              </button>
-            )}
           </div>
 
           {/* Divider */}

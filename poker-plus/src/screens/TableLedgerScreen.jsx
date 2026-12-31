@@ -282,9 +282,9 @@ export default function TableLedgerScreen({ onBack }) {
   const currencySymbol = settings.currency === 'usd' ? '$' : '¥';
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 text-white pb-24 select-none">
+    <div className="flex flex-col min-h-screen bg-felt-700 text-white pb-24 select-none">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-12 pb-4">
+      <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform"

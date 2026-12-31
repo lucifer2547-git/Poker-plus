@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { MOCK_MODE, supabase } from '../../lib/supabase';
+import { api } from '../../lib/api.ts';
 
 const CATEGORIES = [
   { value: 'bug',        label: '功能异常 / Bug' },
@@ -22,13 +22,8 @@ export default function FeedbackPage({ onBack }) {
     if (content.trim().length < 10) { setError('请至少输入 10 个字'); return; }
     setSubmitting(true); setError('');
 
-    if (!MOCK_MODE) {
-      const { error: err } = await supabase.from('feedback').insert({
-        user_id: user?.id || null,
-        content: `[${category}] ${content.trim()}`,
-      });
-      if (err) { setError('提交失败，请稍后重试'); setSubmitting(false); return; }
-    }
+    try { await api('POST', '/feedback', { content: `[${category}] ${content.trim()}` }); }
+    catch (e) { setError(e.message); setSubmitting(false); return; }
 
     setSubmitting(false);
     setDone(true);
@@ -36,7 +31,7 @@ export default function FeedbackPage({ onBack }) {
 
   if (done) {
     return (
-      <div className="flex flex-col min-h-screen bg-gray-900 items-center justify-center px-6 text-center">
+      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center px-6 text-center">
         <CheckCircle2 size={56} className="text-green-400 mb-4" />
         <h2 className="text-white text-2xl font-black mb-2">感谢你的反馈</h2>
         <p className="text-gray-400 text-sm leading-relaxed mb-8">
@@ -53,8 +48,8 @@ export default function FeedbackPage({ onBack }) {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 pb-24">
-      <div className="flex items-center gap-3 px-3 pt-12 pb-4">
+    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
+      <div className="flex items-center gap-3 px-3 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform">
           <ArrowLeft size={20} color="#9CA3AF" />
         </button>

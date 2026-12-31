@@ -26,9 +26,9 @@ export default function NotificationsPage({ onBack, onNavigate }) {
   const { notifications, loading, unreadCount, markAllRead } = useNotifications();
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 pb-24">
+    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 pt-12 pb-4">
+      <div className="flex items-center justify-between px-3 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"

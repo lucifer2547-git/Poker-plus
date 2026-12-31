@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Flag } from 'lucide-react';
-import { MOCK_MODE, supabase } from '../../lib/supabase';
-import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../lib/api.ts';
+import { toast } from '../../record/ui.tsx';
 
 const REASONS = [
   { value: 'gambling_recruitment', label: '赌博招募 / 私局拉人' },
@@ -13,7 +13,6 @@ const REASONS = [
 ];
 
 export default function ReportModal({ open, onClose, targetType, targetId }) {
-  const { user } = useAuth();
   const [selected, setSelected] = useState('');
   const [detail, setDetail]     = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -23,14 +22,8 @@ export default function ReportModal({ open, onClose, targetType, targetId }) {
     if (!selected || submitting) return;
     setSubmitting(true);
 
-    if (!MOCK_MODE) {
-      await supabase.from('reports').insert({
-        reporter_id: user.id, target_type: targetType,
-        target_id: targetId, reason: selected, detail,
-      });
-    }
-
-    await new Promise(r => setTimeout(r, 500));
+    try { await api('POST', '/reports', { type: targetType, id: targetId, reason: selected, detail }); }
+    catch (e) { toast(e.message); setSubmitting(false); return; }
     setDone(true);
     setSubmitting(false);
     setTimeout(() => { onClose(); setDone(false); setSelected(''); setDetail(''); }, 1500);

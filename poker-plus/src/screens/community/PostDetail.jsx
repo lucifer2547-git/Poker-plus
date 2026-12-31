@@ -8,21 +8,13 @@ import CommentThread from '../../components/community/CommentThread';
 import CommentInput from '../../components/community/CommentInput';
 import AuthModal from '../../components/community/AuthModal';
 import ReportModal from '../../components/community/ReportModal';
-import ReplayHandView from '../../components/community/ReplayHandView';
-
-function relativeTime(iso) {
-  if (!iso) return '';
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 60) return `${m}分钟前`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}小时前`;
-  return new Date(iso).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' });
-}
+import { PostHand } from '../../record/hand.tsx';
+import { ask } from '../../lib/api.ts';
+import { toast, when } from '../../record/ui.tsx';
 
 export default function PostDetail({ postId, onBack, onNavigate }) {
   const { user, isLoggedIn } = useAuth();
-  const { post, comments, loading, error, addComment, deletePost } = usePost(postId);
+  const { post, comments, vote, castVote, loading, error, addComment, deleteComment, deletePost } = usePost(postId);
   const [replyTo, setReplyTo]       = useState(null); // { id, nickname }
   const [showAuth, setShowAuth]     = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -30,16 +22,16 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting]     = useState(false);
 
-  const isOwner = user && post && user.id === post.user_id;
+  const isOwner = user && post && user.id === post.user_id, canDelete = !!post?.can_delete;
 
   const handleComment = async (content) => {
     if (!isLoggedIn) { setShowAuth(true); return; }
     setSubmitting(true);
     try {
-      await addComment(content, replyTo?.id || null, replyTo?.id || null, user.id);
+      await addComment(content, replyTo?.id || null);
       setReplyTo(null);
     } catch (err) {
-      console.error('[PostDetail] handleComment error:', err);
+      toast(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -48,13 +40,14 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
   const handleNeedAuth = () => setShowAuth(true);
 
   const handleDelete = async () => {
-    if (!confirm('确认删除这篇帖子？此操作不可撤销。')) return;
+    if (!ask('确认删除这篇帖子？评论和投票会一起删除，自己的牌谱不受影响。')) return;
     setDeleting(true);
     try {
       await deletePost();
+      toast('帖子已删除');
       onBack();
     } catch (err) {
-      console.error('[PostDetail] handleDelete error:', err);
+      toast(err.message);
     } finally {
       setDeleting(false);
     }
@@ -62,7 +55,7 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen bg-gray-900 items-center justify-center">
+      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center">
         <Loader2 size={28} className="text-gray-600 animate-spin" />
       </div>
     );
@@ -70,8 +63,8 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
 
   if (error) {
     return (
-      <div className="flex flex-col min-h-screen bg-gray-900 items-center justify-center">
-        <p className="text-red-400 text-sm">加载失败: {error}</p>
+      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center">
+        <p className="text-gray-300 text-sm">{error}</p>
         <button onClick={onBack} className="text-blue-400 text-sm mt-4">返回</button>
       </div>
     );
@@ -79,7 +72,7 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
 
   if (!post) {
     return (
-      <div className="flex flex-col min-h-screen bg-gray-900 items-center justify-center">
+      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center">
         <p className="text-gray-500">帖子不存在或已被删除</p>
         <button onClick={onBack} className="text-blue-400 text-sm mt-4">返回</button>
       </div>
@@ -87,9 +80,9 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900" style={{ paddingBottom: 'calc(140px + env(safe-area-inset-bottom))' }}>
+    <div className="flex flex-col min-h-screen bg-felt-700" style={{ paddingBottom: 'calc(90px + env(safe-area-inset-bottom))' }}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-12 pb-3">
+      <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-3">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform">
           <ArrowLeft size={18} color="white" />
         </button>
@@ -112,22 +105,20 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
           <UserAvatar nickname={post.profile?.nickname} avatarUrl={post.profile?.avatar_url} size={40} />
           <div>
             <p className="text-white font-bold text-sm">{post.profile?.nickname}</p>
-            <p className="text-gray-500 text-xs">{relativeTime(post.created_at)}</p>
+            <p className="text-gray-500 text-xs">{when(post.created)}</p>
           </div>
         </div>
 
         {/* 标题 */}
         <h1 className="text-white text-xl font-black leading-snug mb-3">{post.title}</h1>
 
-        {/* 复盘手牌可视化 */}
-        {post.type === 'replay' && post.replay_data && (
-          <ReplayHandView replayData={post.replay_data} />
-        )}
-
         {/* 正文 */}
         {post.body && (
           <p className="text-gray-300 text-sm leading-relaxed mb-4 whitespace-pre-wrap">{post.body}</p>
         )}
+
+        {/* 牌谱：停在提问点，投票后再看后续 */}
+        {post.hand && <PostHand post={post} vote={vote} castVote={castVote} />}
 
         {/* 标签 */}
         {post.tags?.length > 0 && (
@@ -142,7 +133,7 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
 
         {/* 操作栏 */}
         <div className="flex items-center gap-5 py-4 border-t border-b border-gray-800 mb-4">
-          <LikeButton targetType="post" targetId={post.id} initialCount={post.like_count} onNeedAuth={handleNeedAuth} />
+          <LikeButton targetType="post" targetId={post.id} initialCount={post.like_count} initialLiked={post.liked} onNeedAuth={handleNeedAuth} />
           <span className="flex items-center gap-1.5 text-gray-500 text-sm">
             <MessageCircle size={15} />
             {post.comment_count} 条评论
@@ -161,6 +152,7 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
               key={comment.id}
               comment={comment}
               onReply={(target) => setReplyTo(target)}
+              onDelete={(id) => deleteComment(id).catch(e => toast(e.message))}
               onNeedAuth={handleNeedAuth}
             />
           ))
@@ -193,6 +185,10 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
                   <Pencil size={18} className="text-blue-400" />
                   编辑帖子
                 </button>
+              </>
+            )}
+            {canDelete && (
+              <>
                 <button
                   onClick={() => { setShowMenu(false); handleDelete(); }}
                   disabled={deleting}
@@ -205,7 +201,7 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
               </>
             )}
             <button
-              onClick={() => { setShowMenu(false); setShowReport(true); }}
+              onClick={() => { setShowMenu(false); isLoggedIn ? setShowReport(true) : setShowAuth(true); }}
               className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl text-gray-400 font-bold active:bg-gray-700 transition-colors"
             >
               <Flag size={18} />

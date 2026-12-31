@@ -1,112 +1,34 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Calculator, Plus, BarChart2, User } from 'lucide-react';
+import React from 'react';
+import { BookOpen, Calculator, Spade, BarChart2, User } from 'lucide-react';
+import { nav, usePath } from '../lib/router.ts';
 
 const TABS = [
-  { id: 'record',    label: '记录', Icon: BookOpen,    isCenter: false },
-  { id: 'tools',     label: '基础', Icon: Calculator,  isCenter: false },
-  { id: 'community', label: '',     Icon: Plus,         isCenter: true  },
-  { id: 'analysis',  label: '分析', Icon: BarChart2,   isCenter: false },
-  { id: 'me',        label: '我的', Icon: User,         isCenter: false },
+  { to: '/',       label: '记录', Icon: BookOpen },
+  { to: '/tools',  label: '工具', Icon: Calculator },
+  { to: '/feed',   label: '社区', Icon: Spade, center: true },
+  { to: '/data',   label: '分析', Icon: BarChart2 },
+  { to: '/me',     label: '我的', Icon: User },
 ];
+export const isTab = (path) => TABS.some(t => t.to === path);
 
-const TOAST_LABELS = { analysis: '分析' };
-
-export default function BottomTabBar({ activeTab, onTabChange }) {
-  const [toast, setToast] = useState(null);
-
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2500);
-  };
-
-  const handlePress = (tab) => {
-    if (TOAST_LABELS[tab.id]) {
-      showToast(`${TOAST_LABELS[tab.id]}功能即将上线，敬请期待 🎉`);
-    } else {
-      onTabChange(tab.id);
-    }
-  };
-
+export default function BottomTabBar() {
+  const path = usePath();
   return (
-    <>
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-sm px-5 py-2.5 rounded-full shadow-xl border border-slate-700 whitespace-nowrap"
-          >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div
-        className="fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto"
-        style={{
-          height: 'calc(64px + env(safe-area-inset-bottom))',
-          backgroundColor: '#0f172a',
-          borderTop: '1px solid rgba(255,255,255,0.07)',
-        }}
-      >
-        <div className="flex items-center justify-around h-16 px-1">
-          {TABS.map((tab) => {
-            const { id, label, Icon, isCenter } = tab;
-
-            if (isCenter) {
-              const isCommunityActive = activeTab === 'community';
-              return (
-                <button
-                  key={id}
-                  onClick={() => onTabChange('community')}
-                  className="flex items-center justify-center active:scale-90 transition-transform flex-shrink-0"
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: '50%',
-                    backgroundColor: isCommunityActive ? '#2563EB' : '#EF4444',
-                    boxShadow: isCommunityActive
-                      ? '0 4px 16px rgba(37,99,235,0.5)'
-                      : '0 4px 16px rgba(239,68,68,0.45)',
-                    marginBottom: 16,
-                  }}
-                >
-                  <Icon size={26} color="white" strokeWidth={2.5} />
-                </button>
-              );
-            }
-
-            const isActive = activeTab === id;
-
-            return (
-              <button
-                key={id}
-                onClick={() => handlePress(tab)}
-                className="flex flex-col items-center justify-center gap-1 flex-1 h-full active:scale-95 transition-transform"
-              >
-                <Icon
-                  size={24}
-                  strokeWidth={isActive ? 2.5 : 1.8}
-                  color={isActive ? '#38BDF8' : '#6B7280'}
-                  fill={isActive ? 'rgba(56,189,248,0.12)' : 'none'}
-                />
-                <span
-                  style={{
-                    fontSize: 10,
-                    lineHeight: 1,
-                    color: isActive ? '#38BDF8' : '#6B7280',
-                    fontWeight: isActive ? 700 : 500,
-                  }}
-                >
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+    <nav aria-label="主导航" className="fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto bg-[#15171a] border-t border-white/5" style={{ height: 'calc(64px + env(safe-area-inset-bottom))' }}>
+      <div className="flex items-center justify-around h-16 px-1">
+        {TABS.map(({ to, label, Icon, center }) => {
+          const on = path === to;
+          return (
+            <a key={to} href={to} aria-current={on ? 'page' : undefined} onClick={(e) => { e.preventDefault(); if (!on) nav(to); }}
+              className={`flex flex-col items-center justify-end gap-1 flex-1 h-full pb-2 text-[11px] leading-none active:scale-95 transition-transform ${on ? 'text-white font-bold' : center ? 'text-gray-200 font-bold' : 'text-gray-500'}`}>
+              {center
+                ? <span className={`w-[58px] h-[58px] -mt-8 rounded-full flex items-center justify-center border-4 border-[#15171a] text-white bg-gradient-to-b ${on ? 'from-[#ff5a4d] to-[#c81e1e]' : 'from-[#ef4444] to-[#b91c1c]'}`} style={{ boxShadow: '0 6px 22px rgba(239,68,68,.45)' }}><Icon size={26} fill="currentColor" strokeWidth={2} /></span>
+                : <Icon size={23} strokeWidth={on ? 2.4 : 1.8} color={on ? '#60a5fa' : '#8b929c'} />}
+              <span>{label}</span>
+            </a>
+          );
+        })}
       </div>
-    </>
+    </nav>
   );
 }

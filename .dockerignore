@@ -1,7 +1,6 @@
-poker-plus/node_modules
-poker-plus/dist
+node_modules
+**/node_modules
+**/dist
+**/data
+**/demo
 .git
-.gitignore
-poker-plus/.env
-*.log
-README.md

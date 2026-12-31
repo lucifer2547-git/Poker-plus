@@ -3,12 +3,13 @@
 @tailwind utilities;
 
 body {
-  background-color: #f8fafc;
+  background-color: #0c0d0f;
+  color-scheme: dark;
   /* 禁用移动端下拉刷新和默认手势，保证滑动组件的丝滑体验 */
   overscroll-behavior-y: none;
   -webkit-touch-callout: none;
   /* 阻止页面缩放弹性问题 */
-  touch-action: pan-y;
+  touch-action: manipulation;
 }
 
 /* 隐藏滚动条但保留功能 */

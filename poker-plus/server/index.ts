@@ -1,0 +1,41 @@
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { backup, openDb } from "./db.ts";
+import { createApp } from "./app.ts";
+
+const DATA = process.env.DATA_DIR ?? "./data";
+const PORT = Number(process.env.PORT ?? 8787);
+// 容器里数据目录必须挂载到外面，否则每次重新部署都会清空
+const mounted = !process.env.IN_DOCKER || readFileSync("/proc/mounts", "utf8").split("\n").some((l) => l.split(" ")[1] === DATA);
+if (!mounted) console.warn(`⚠️ ${DATA} 没有挂载持久化卷：重新部署会丢失所有账号和牌谱！请在部署平台给它加一个 Volume。`);
+const db = openDb(DATA);
+const { app, postMeta } = createApp(db, {
+  persistent: () => mounted,
+  trustProxy: process.env.TRUST_PROXY === "1",
+  admins: (process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+});
+
+const dist = join(import.meta.dirname, "../dist");
+if (existsSync(dist)) {
+  const root = relative(process.cwd(), dist) || ".";
+  const html = readFileSync(join(dist, "index.html"), "utf8");
+  const esc = (s: string) => s.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[x]!);
+  app.use("/assets/*", async (c, next) => { await next(); if (c.res.ok) c.header("cache-control", "public, max-age=31536000, immutable"); });
+  app.get("/p/:id", (c) => {
+    const m = postMeta(c.req.param("id"));
+    c.header("cache-control", "no-cache");
+    if (!m) return c.html(html);
+    const t = esc(m.title);
+    return c.html(html.replace(/<title>.*?<\/title>/, () => `<title>${t} | Poker+</title><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(m.nick)} 分享了一手牌，点开看完整过程，说说你会怎么打"><meta property="og:type" content="article">`));
+  });
+  app.use("*", serveStatic({ root }));
+  app.get("*", (c) => { c.header("cache-control", "no-cache"); return c.html(html); });
+}
+
+const doBackup = () => { try { backup(db, DATA); } catch (e) { console.error("备份失败", e); } };
+doBackup();
+setInterval(doBackup, 3600e3).unref();
+const server = serve({ fetch: app.fetch, port: PORT }, (i) => console.log(`Poker+ 已启动：http://localhost:${i.port}`));
+for (const s of ["SIGTERM", "SIGINT"] as const) process.on(s, () => server.close(() => { db.close(); process.exit(0); }));

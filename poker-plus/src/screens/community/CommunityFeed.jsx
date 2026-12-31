@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Search, Plus, Loader2, Bell, RefreshCw } from 'lucide-react';
+import { Search, Loader2, Bell, RefreshCw, Share2, MessageSquarePlus } from 'lucide-react';
+import { PickHand } from '../../record/hand.tsx';
 import { usePosts } from '../../hooks/usePosts';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -17,7 +18,9 @@ export default function CommunityFeed({ onNavigate }) {
   const { isLoggedIn, profile } = useAuth();
   const [tab, setTab]           = useState('all');
   const [showAuth, setShowAuth] = useState(false);
-  const { posts, loading, loadingMore, hasMore, loadMore, refresh, error } = usePosts(tab);
+  const [hot, setHot] = useState(false);
+  const [pick, setPick] = useState(false);
+  const { posts, loading, loadingMore, hasMore, loadMore, refresh, error } = usePosts(tab, hot ? { sort: 'hot' } : {});
   const { unreadCount }         = useNotifications();
 
   const handleCreate = () => {
@@ -26,9 +29,9 @@ export default function CommunityFeed({ onNavigate }) {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 pb-24">
+    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-12 pb-3">
+      <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-3">
         <h1 className="text-white text-xl font-black">Poker+ 社区</h1>
         <div className="flex items-center gap-2">
           <button
@@ -56,8 +59,17 @@ export default function CommunityFeed({ onNavigate }) {
         </div>
       </div>
 
+      {/* 分享入口：社区最重要的动作放在最上面 */}
+      <section className="cast mx-4 mb-4">
+        <h2>这手牌，换你会怎么打？</h2>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button className="cast-w" onClick={() => setPick(true)}><Share2 size={18} />分享一手牌</button>
+          <button className="cast-g" onClick={handleCreate}><MessageSquarePlus size={18} />发起讨论</button>
+        </div>
+      </section>
+
       {/* Filter Tabs */}
-      <div className="flex gap-1 px-4 mb-4">
+      <div className="flex items-center gap-1 px-4 mb-3">
         {TABS.map(t => (
           <button
             key={t.id}
@@ -65,12 +77,13 @@ export default function CommunityFeed({ onNavigate }) {
             className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${
               tab === t.id
                 ? 'bg-blue-600 text-white'
-                : 'bg-gray-800 text-gray-400 hover:text-white'
+                : 'bg-felt-500 text-gray-400'
             }`}
           >
             {t.label}
           </button>
         ))}
+        <button className="ml-auto text-sm text-felt-muted px-2 py-2" onClick={() => setHot(v => !v)}>{hot ? '最热' : '最新'} ⇅</button>
       </div>
 
       {/* Feed */}
@@ -81,7 +94,7 @@ export default function CommunityFeed({ onNavigate }) {
           </div>
         ) : error ? (
           <div className="flex flex-col items-center py-16 gap-3">
-            <p className="text-gray-500 text-sm">加载失败，请检查网络后重试</p>
+            <p className="text-gray-500 text-sm">{error}</p>
             <button
               onClick={refresh}
               className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-800 text-gray-300 text-sm active:scale-95 transition-transform"
@@ -92,7 +105,7 @@ export default function CommunityFeed({ onNavigate }) {
           </div>
         ) : posts.length === 0 ? (
           <div className="text-center py-16">
-            <p className="text-gray-600 text-sm">暂无帖子，来发第一帖吧！</p>
+            <p className="text-gray-600 text-sm">这里还没有内容，来发第一篇。</p>
           </div>
         ) : (
           posts.map(post => (
@@ -115,15 +128,7 @@ export default function CommunityFeed({ onNavigate }) {
         )}
       </main>
 
-      {/* FAB */}
-      <button
-        onClick={handleCreate}
-        className="fixed bottom-24 right-4 max-w-md w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center shadow-xl shadow-blue-600/40 active:scale-95 transition-transform z-20"
-        style={{ right: 'max(1rem, calc(50vw - 200px + 1rem))' }}
-      >
-        <Plus size={24} color="white" strokeWidth={2.5} />
-      </button>
-
+      {pick && <PickHand onClose={() => setPick(false)} />}
       <AuthModal open={showAuth} onClose={() => setShowAuth(false)} onNavigate={onNavigate} />
     </div>
   );

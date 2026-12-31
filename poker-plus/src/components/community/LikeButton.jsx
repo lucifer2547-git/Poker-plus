@@ -3,14 +3,14 @@ import { Heart } from 'lucide-react';
 import { useLike } from '../../hooks/useLike';
 import { useAuth } from '../../contexts/AuthContext';
 
-export default function LikeButton({ targetType, targetId, initialCount = 0, onNeedAuth, small = false }) {
+export default function LikeButton({ targetType, targetId, initialCount = 0, initialLiked = false, onNeedAuth, small = false }) {
   const { user } = useAuth();
-  const { liked, count, toggle } = useLike(targetType, targetId, initialCount);
+  const { liked, count, toggle } = useLike(targetType, targetId, initialCount, initialLiked);
 
   const handleClick = (e) => {
     e.stopPropagation();
     if (!user) { onNeedAuth?.(); return; }
-    toggle(user.id);
+    toggle();
   };
 
   const iconSize = small ? 13 : 15;

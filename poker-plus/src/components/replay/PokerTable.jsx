@@ -77,15 +77,14 @@ function ChipFly({ fromX, fromY, toX, toY, color, onDone }) {
 export default function PokerTable({ savedGame, frame }) {
   const { sbAmount = 1, bbAmount = 2 } = savedGame;
   const playerCount = Math.min(frame.playerStates.length, 10);
-  const angles = SEAT_ANGLES[playerCount] || SEAT_ANGLES[2];
+  const base = SEAT_ANGLES[playerCount] || SEAT_ANGLES[2];
+  // 行动顺时针走：Hero 的下家坐在屏幕左侧
+  const angles = [base[0], ...base.slice(1).reverse()];
 
   // Hero always at angle 90 (bottom)
   const heroIdx = frame.playerStates.findIndex(ps => ps.isHero);
-  const orderedPlayers = [...frame.playerStates];
-  if (heroIdx > 0) {
-    const hero = orderedPlayers.splice(heroIdx, 1)[0];
-    orderedPlayers.unshift(hero);
-  }
+  const at = Math.max(0, heroIdx);
+  const orderedPlayers = [...frame.playerStates.slice(at), ...frame.playerStates.slice(0, at)];
 
   // Chip animations
   const [chips, setChips] = useState([]);

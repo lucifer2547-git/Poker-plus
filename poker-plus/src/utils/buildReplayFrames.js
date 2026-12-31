@@ -77,10 +77,10 @@ export function buildReplayFrames(savedGame) {
     const isHero = p.isHero || i === heroIndex;
     const name = playerNames[p.id] ?? p.name ?? `P${i + 1}`;
     const stack = playerStacks[p.id] ?? p.stackSize ?? 0;
-    const cards = isHero
-      ? heroCards.filter(Boolean)
-      : (p.knownCards || []).filter(Boolean);
+    // 对手的牌先盖着，到摊牌时再翻开，回放才有悬念
+    const cards = isHero ? heroCards.filter(Boolean) : [];
     return {
+      reveal: isHero ? null : (p.knownCards || []).filter(Boolean),
       id: p.id ?? i,
       name,
       isHero,
@@ -96,7 +96,7 @@ export function buildReplayFrames(savedGame) {
 
   const frames = [];
   let boardCards = [];
-  let pot = sbAmount + bbAmount;
+  let pot = savedGame.startPot ?? sbAmount + bbAmount;
   let streetLabel = '翻牌前';
 
   // Frame 0: initial state
@@ -114,6 +114,7 @@ export function buildReplayFrames(savedGame) {
   history.forEach(entry => {
     if (entry.isDivider) {
       if (entry.text?.includes('结算')) {
+        playerStates.forEach(ps => { if (ps.reveal) ps.cards = ps.reveal; });
         // showdown frame — no board change
         frames.push({
           playerStates: deepClone(playerStates),

@@ -13,7 +13,7 @@ function relativeTime(iso) {
   return `${Math.floor(h / 24)}天前`;
 }
 
-function CommentBubble({ comment, onReply, onNeedAuth, isReply = false }) {
+function CommentBubble({ comment, onReply, onDelete, onNeedAuth, isReply = false }) {
   const { profile, content, like_count, created_at, id } = comment;
 
   return (
@@ -26,13 +26,14 @@ function CommentBubble({ comment, onReply, onNeedAuth, isReply = false }) {
         </div>
         <p className="text-gray-200 text-sm leading-relaxed break-words">{content}</p>
         <div className="flex items-center gap-4 mt-2">
-          <LikeButton targetType="comment" targetId={id} initialCount={like_count} onNeedAuth={onNeedAuth} small />
+          <LikeButton targetType="comment" targetId={id} initialCount={like_count} initialLiked={comment.liked} onNeedAuth={onNeedAuth} small />
           <button
             onClick={() => onReply?.({ id, nickname: profile?.nickname })}
             className="text-[11px] text-gray-500 hover:text-blue-400 transition-colors"
           >
             回复
           </button>
+          {comment.can_delete && <button onClick={() => onDelete?.(id)} className="text-[11px] text-gray-500">删除</button>}
         </div>
       </div>
     </div>
@@ -42,7 +43,7 @@ function CommentBubble({ comment, onReply, onNeedAuth, isReply = false }) {
 /**
  * 楼中楼评论组件（最多 2 层）
  */
-export default function CommentThread({ comment, onReply, onNeedAuth }) {
+export default function CommentThread({ comment, onReply, onDelete, onNeedAuth }) {
   const { replies = [] } = comment;
   const [expanded, setExpanded] = useState(false);
   const PREVIEW = 3;
@@ -52,13 +53,13 @@ export default function CommentThread({ comment, onReply, onNeedAuth }) {
 
   return (
     <div className="py-4 border-b border-gray-800 last:border-0">
-      <CommentBubble comment={comment} onReply={onReply} onNeedAuth={onNeedAuth} />
+      <CommentBubble comment={comment} onReply={onReply} onDelete={onDelete} onNeedAuth={onNeedAuth} />
 
       {/* 二级评论 */}
       {replies.length > 0 && (
         <div className="ml-10 mt-3 pl-3 border-l border-gray-700">
           {visibleReplies.map(r => (
-            <CommentBubble key={r.id} comment={r} onReply={onReply} onNeedAuth={onNeedAuth} isReply />
+            <CommentBubble key={r.id} comment={r} onReply={onReply} onDelete={onDelete} onNeedAuth={onNeedAuth} isReply />
           ))}
 
           {/* 展开/收起 */}

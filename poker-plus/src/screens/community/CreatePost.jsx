@@ -1,24 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, X, Loader2 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
 import { checkPost } from '../../utils/contentFilter';
-import { MOCK_MODE, supabase } from '../../lib/supabase';
-import ReplayHandView from '../../components/community/ReplayHandView';
+import { api } from '../../lib/api.ts';
+import { ls, uid } from '../../lib/store.ts';
 
 const MAX_TAGS = 5;
 
 export default function CreatePost({ onBack, onSuccess, initialData }) {
-  const { user } = useAuth();
 
   // Edit mode: initialData.editPost contains the existing post object
   const editPost = initialData?.editPost || null;
   const isEditing = !!editPost;
 
-  const [type, setType]         = useState(editPost?.type || initialData?.type || 'discussion');
-  const [title, setTitle]       = useState(editPost?.title || initialData?.title || '');
-  const [body, setBody]         = useState(editPost?.body || initialData?.body || '');
+  const type = editPost?.type || 'discussion';
+  const [id] = useState(() => editPost?.id || uid()); // 固定编号，网络重试不会发两遍
+  const draft = editPost || ls.get('pp_talk', {});
+  const [title, setTitle]       = useState(draft.title || '');
+  const [body, setBody]         = useState(draft.body || '');
   const [tagInput, setTagInput] = useState('');
-  const [tags, setTags]         = useState(editPost?.tags || initialData?.tags || []);
+  const [tags, setTags]         = useState(draft.tags || []);
+  // 写到一半离开或登录过期，内容不丢
+  useEffect(() => { if (!editPost) ls.set('pp_talk', { title, body, tags }); }, [title, body, tags]);
   const [error, setError]       = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,34 +45,9 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
     setSubmitting(true); setError('');
 
     try {
-      if (MOCK_MODE) {
-        await new Promise(r => setTimeout(r, 800));
-        onSuccess?.(editPost?.id || 'mock-post-' + Date.now());
-        return;
-      }
-
-      if (isEditing) {
-        const { error: updateErr } = await supabase
-          .from('posts')
-          .update({ title: title.trim(), body: body.trim() || null, tags })
-          .eq('id', editPost.id)
-          .eq('user_id', user.id);
-        if (updateErr) throw updateErr;
-        onSuccess?.(editPost.id);
-      } else {
-        const { data, error: insertErr } = await supabase
-          .from('posts')
-          .insert({
-            user_id: user.id, type, title: title.trim(),
-            body: body.trim() || null,
-            replay_data: initialData?.replayData || null,
-            tags,
-          })
-          .select()
-          .single();
-        if (insertErr) throw insertErr;
-        onSuccess?.(data.id);
-      }
+      await api('POST', '/posts', { id, title, body, tags });
+      ls.set('pp_talk', null);
+      onSuccess?.(id);
     } catch (err) {
       setError(err.message || (isEditing ? '保存失败，请稍后重试' : '发布失败，请稍后重试'));
     } finally {
@@ -85,13 +62,13 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
   );
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 pb-24">
+    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-12 pb-4">
+      <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform">
           <ArrowLeft size={18} color="white" />
         </button>
-        <h1 className="text-white font-black text-lg">{isEditing ? '编辑帖子' : '发帖'}</h1>
+        <h1 className="text-white font-black text-lg">{isEditing ? '编辑帖子' : '发起讨论'}</h1>
         <button
           onClick={handleSubmit}
           disabled={submitting}
@@ -104,31 +81,6 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
       </div>
 
       <div className="px-4 flex flex-col gap-4">
-        {/* 复盘手牌预览（从分享流程进入时显示） */}
-        {initialData?.replayData && (
-          <div>
-            <p className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">手牌数据</p>
-            <ReplayHandView replayData={initialData.replayData} />
-          </div>
-        )}
-
-        {/* 帖子类型 */}
-        {!isEditing && !initialData?.type && (
-          <div className="flex gap-2">
-            {[{ id: 'discussion', label: '讨论帖' }, { id: 'replay', label: '复盘帖' }].map(t => (
-              <button
-                key={t.id}
-                onClick={() => setType(t.id)}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                  type === t.id ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* 标题 */}
         <div>
           <div className="flex justify-between items-center mb-1.5">
@@ -156,7 +108,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
             value={body}
             onChange={e => setBody(e.target.value)}
             placeholder={type === 'discussion'
-              ? '详细描述你的问题或分析…\n支持 **加粗** 和 `代码` 格式'
+              ? '详细说说你的问题或想法…'
               : '补充描述这手牌的背景和你的思考…'
             }
             maxLength={5000}

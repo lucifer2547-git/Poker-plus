@@ -1,141 +1,21 @@
-import { useState, useEffect, useCallback } from 'react';
-import { MOCK_MODE, supabase } from '../lib/supabase';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../lib/api.ts';
 import { useAuth } from '../contexts/AuthContext';
 
-// ── Mock 通知数据 ──────────────────────────────────────────────
-const MOCK_NOTIFICATIONS = [
-  {
-    id: 'n1', type: 'like_post', is_read: false,
-    created_at: new Date(Date.now() - 3e5).toISOString(),
-    actor: { nickname: 'Bluff_4421', avatar_url: null },
-    target: { id: '1', title: 'AKo 在 BTN 面对 CO 开池，3bet 还是跟注？' },
-    message: '赞了你的帖子',
-  },
-  {
-    id: 'n2', type: 'comment', is_read: false,
-    created_at: new Date(Date.now() - 9e5).toISOString(),
-    actor: { nickname: 'Equity_9183', avatar_url: null },
-    target: { id: '1', title: 'AKo 在 BTN 面对 CO 开池，3bet 还是跟注？' },
-    message: '评论了你的帖子："3bet 更好，AKo 的 equity 很强…"',
-  },
-  {
-    id: 'n3', type: 'reply', is_read: false,
-    created_at: new Date(Date.now() - 1.8e6).toISOString(),
-    actor: { nickname: 'GTO_Player', avatar_url: null },
-    target: { id: '1', title: 'AKo 在 BTN 面对 CO 开池，3bet 还是跟注？' },
-    message: '回复了你的评论："同意，BTN 位置优势支持 3bet"',
-  },
-  {
-    id: 'n4', type: 'like_post', is_read: true,
-    created_at: new Date(Date.now() - 7.2e6).toISOString(),
-    actor: { nickname: 'Button_4416', avatar_url: null },
-    target: { id: '2', title: '一手经典慢玩翻船的复盘' },
-    message: '赞了你的帖子',
-  },
-  {
-    id: 'n5', type: 'comment', is_read: true,
-    created_at: new Date(Date.now() - 1.44e7).toISOString(),
-    actor: { nickname: 'River_2847', avatar_url: null },
-    target: { id: '2', title: '一手经典慢玩翻船的复盘' },
-    message: '评论了你的帖子："慢玩葫芦太危险了，应该翻牌就 donk bet"',
-  },
-];
-
-/**
- * 通知列表
- */
+/** 通知。回到页面和每分钟各刷新一次 */
 export function useNotifications() {
-  const { user, tokenReady } = useAuth();
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading]             = useState(true);
-  const [unreadCount, setUnreadCount]     = useState(0);
-  const [error, setError]                 = useState(null); // 新增：错误状态
-
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const load = useCallback(async () => {
-    if (!user) {
-      setNotifications([]);
-      setUnreadCount(0);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    if (MOCK_MODE) {
-      await new Promise(r => setTimeout(r, 300));
-      setNotifications(MOCK_NOTIFICATIONS);
-      setUnreadCount(MOCK_NOTIFICATIONS.filter(n => !n.is_read).length);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const { data, error: queryError } = await supabase
-        .from('notifications')
-        .select('*, actor:profiles!actor_id(nickname, avatar_url)')
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (queryError) {
-        console.warn('[useNotifications] load error:', queryError.message);
-        setError(queryError.message);
-        setNotifications([]);
-        setUnreadCount(0);
-      } else {
-        const list = data || [];
-        setNotifications(list);
-        setUnreadCount(list.filter(n => !n.is_read).length);
-      }
-    } catch (err) {
-      console.error('[useNotifications] unexpected error:', err);
-      setError('网络错误，请重试');
-      setNotifications([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  // 等 token 验证完毕再发请求，避免用过期 token 导致 JWT 错误
-  useEffect(() => { if (tokenReady) load(); }, [load, tokenReady]);
-
-  // Real-time: listen for new notifications
+    if (!user) { setNotifications([]); setLoading(false); return; }
+    try { setNotifications((await api('GET', '/notifications')).notifications); setError(null); } catch (e) { setError(e.message); } finally { setLoading(false); }
+  }, [user?.id]);
   useEffect(() => {
-    if (MOCK_MODE || !user) return;
-    const channel = supabase
-      .channel('notifications-realtime')
-      .on('postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
-        (payload) => {
-          setNotifications(prev => [payload.new, ...prev]);
-          setUnreadCount(prev => prev + 1);
-        }
-      )
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [user]);
-
-  const markAllRead = async () => {
-    if (MOCK_MODE) {
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-      setUnreadCount(0);
-      return;
-    }
-    
-    // Optimistic update - 先更新 UI，失败时回滚
-    const prevNotifications = notifications;
-    const prevUnreadCount = unreadCount;
-    setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-    setUnreadCount(0);
-    
-    const { error } = await supabase.from('notifications').update({ is_read: true }).eq('user_id', user.id).eq('is_read', false);
-    if (error) {
-      console.warn('[useNotifications] markAllRead error:', error.message);
-      // 回滚到之前的状态
-      setNotifications(prevNotifications);
-      setUnreadCount(prevUnreadCount);
-    }
-  };
-
-  return { notifications, loading, unreadCount, markAllRead, refresh: load, error };
+    load(); const see = () => document.visibilityState === 'visible' && load(); const t = setInterval(see, 60000); document.addEventListener('visibilitychange', see);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', see); };
+  }, [load]);
+  const markAllRead = async () => { setNotifications(n => n.map(x => ({ ...x, is_read: true }))); try { await api('POST', '/notifications/read'); } catch { load(); } };
+  return { notifications, loading, unreadCount: notifications.filter(n => !n.is_read).length, markAllRead, refresh: load, error };
 }

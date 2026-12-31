@@ -1,19 +1,17 @@
-import React, { useState } from 'react';
-import { GameProvider, useGame } from './contexts/GameContext';
+import React from 'react';
 import { AuthProvider } from './contexts/AuthContext';
-import HomeScreen from './screens/HomeScreen';
-import SetupScreen from './screens/SetupScreen';
-import SetupScreenV2 from './screens/SetupScreenV2';
-import PlayScreen from './screens/PlayScreen';
-import ResolutionScreen from './screens/ResolutionScreen';
-import SummaryScreen from './screens/SummaryScreen';
+import BottomTabBar, { isTab } from './components/BottomTabBar';
+import { back, editingPost, go, nav, usePath } from './lib/router.ts';
+import { ls } from './lib/store.ts';
+import { Toasts, toast } from './record/ui.tsx';
+
+import { Flash, Home, New, Play, Quick, Text } from './record/record.tsx';
+import { HandPage } from './record/hand.tsx';
+import { Data } from './record/data.tsx';
 import ToolsScreen from './screens/ToolsScreen';
 import LedgerScreen from './screens/LedgerScreen';
 import TableLedgerScreen from './screens/TableLedgerScreen';
 import EquityScreen from './screens/EquityScreen';
-import BottomTabBar from './components/BottomTabBar';
-
-// Community
 import CommunityFeed from './screens/community/CommunityFeed';
 import PostDetail from './screens/community/PostDetail';
 import CreatePost from './screens/community/CreatePost';
@@ -24,219 +22,56 @@ import NotificationsPage from './screens/community/NotificationsPage';
 import MyLikesPage from './screens/community/MyLikesPage';
 import AboutPage from './screens/community/AboutPage';
 import FeedbackPage from './screens/community/FeedbackPage';
-import NotificationSettingsPage from './screens/community/NotificationSettingsPage';
 import LoginPage from './screens/auth/LoginPage';
 import RegisterPage from './screens/auth/RegisterPage';
 
-function AppRouter() {
-  const { stage } = useGame();
-  const [activeTab, setActiveTab]       = useState('record');
-  const [toolsSubScreen, setToolsSubScreen] = useState(null);
+const toFeed = () => back('/feed'), toMe = () => back('/me'), toTools = () => back('/tools');
+/** 登录后回到原来要做的事，例如继续分享 */
+const afterLogin = () => { const to = ls.get('pp_after', ''); ls.set('pp_after', null); to ? nav(to, true) : back('/'); toast('已登录，本机牌谱会自动备份'); };
+const published = (id) => { nav(`/p/${id}`, true); toast('已发布'); };
 
-  // Community navigation stack: [{ screen, params }]
-  const [communityNav, setCommunityNav] = useState([{ screen: 'feed' }]);
-  // "我的" navigation stack: [{ screen, params }]
-  const [meNav, setMeNav]               = useState([{ screen: 'settings' }]);
-
-  const isHome = stage === 'home';
-
-  const handleTabChange = (id) => {
-    setActiveTab(id);
-    setToolsSubScreen(null);
-    if (id === 'community') setCommunityNav([{ screen: 'feed' }]);
-    if (id === 'me')        setMeNav([{ screen: 'settings' }]);
-  };
-
-  // ── Community nav helpers ─────────────────────────────────────
-  const communityPush = (item) => setCommunityNav(prev => [...prev, item]);
-  const communityPop  = () => setCommunityNav(prev => prev.length > 1 ? prev.slice(0, -1) : prev);
-
-  const renderCommunityScreen = () => {
-    const current = communityNav[communityNav.length - 1];
-    switch (current.screen) {
-      case 'post':
-        return (
-          <PostDetail
-            postId={current.params?.postId}
-            onBack={communityPop}
-            onNavigate={communityPush}
-          />
-        );
-      case 'create':
-        return (
-          <CreatePost
-            onBack={communityPop}
-            initialData={current.params}
-            onSuccess={(id) => {
-              communityPop();
-              if (id && !id.startsWith('mock-')) {
-                communityPush({ screen: 'post', params: { postId: id } });
-              }
-            }}
-          />
-        );
-      case 'editPost':
-        return (
-          <CreatePost
-            onBack={communityPop}
-            initialData={{ editPost: current.params?.post }}
-            onSuccess={(id) => {
-              // Pop editPost + the underlying post, then push fresh post detail
-              setCommunityNav(prev => {
-                const base = prev.slice(0, -2);
-                return [...base, { screen: 'post', params: { postId: id } }];
-              });
-            }}
-          />
-        );
-      case 'search':
-        return <SearchPage onBack={communityPop} onNavigate={communityPush} />;
-      case 'notifications':
-        return <NotificationsPage onBack={communityPop} onNavigate={communityPush} />;
-      case 'userProfile':
-        return (
-          <UserProfile
-            userId={current.params?.userId}
-            onBack={communityPop}
-            onNavigate={communityPush}
-          />
-        );
-      case 'login':
-        return (
-          <LoginPage
-            onBack={communityPop}
-            onSuccess={communityPop}
-            onGoRegister={() => setCommunityNav(prev => [...prev.slice(0, -1), { screen: 'register' }])}
-          />
-        );
-      case 'register':
-        return (
-          <RegisterPage
-            onBack={communityPop}
-            onSuccess={communityPop}
-            onGoLogin={() => setCommunityNav(prev => [...prev.slice(0, -1), { screen: 'login' }])}
-          />
-        );
-      default:
-        return <CommunityFeed onNavigate={communityPush} />;
-    }
-  };
-
-  // ── "我的" nav helpers ────────────────────────────────────────
-  const mePush = (item) => setMeNav(prev => [...prev, item]);
-  const mePop  = () => setMeNav(prev => prev.length > 1 ? prev.slice(0, -1) : prev);
-
-  const renderMeScreen = () => {
-    const current = meNav[meNav.length - 1];
-    switch (current.screen) {
-      case 'userProfile':
-        return (
-          <UserProfile
-            userId={current.params?.userId}
-            onBack={mePop}
-            onNavigate={mePush}
-          />
-        );
-      case 'myPosts':
-        return (
-          <UserProfile
-            userId={current.params?.userId}
-            onBack={mePop}
-            onNavigate={mePush}
-          />
-        );
-      case 'post':
-        return (
-          <PostDetail
-            postId={current.params?.postId}
-            onBack={mePop}
-            onNavigate={mePush}
-          />
-        );
-      case 'editPost':
-        return (
-          <CreatePost
-            onBack={mePop}
-            initialData={{ editPost: current.params?.post }}
-            onSuccess={(id) => {
-              setMeNav(prev => {
-                const base = prev.slice(0, -2);
-                return [...base, { screen: 'post', params: { postId: id } }];
-              });
-            }}
-          />
-        );
-      case 'myLikes':
-        return <MyLikesPage onBack={mePop} onNavigate={mePush} />;
-      case 'about':
-        return <AboutPage onBack={mePop} />;
-      case 'feedback':
-        return <FeedbackPage onBack={mePop} />;
-      case 'notificationSettings':
-        return <NotificationSettingsPage onBack={mePop} />;
-      case 'login':
-        return (
-          <LoginPage
-            onBack={mePop}
-            onSuccess={mePop}
-            onGoRegister={() => setMeNav(prev => [...prev.slice(0, -1), { screen: 'register' }])}
-          />
-        );
-      case 'register':
-        return (
-          <RegisterPage
-            onBack={mePop}
-            onSuccess={mePop}
-            onGoLogin={() => setMeNav(prev => [...prev.slice(0, -1), { screen: 'login' }])}
-          />
-        );
-      default:
-        // settings (root) — no back button on root
-        return <SettingsPage onBack={() => {}} onNavigate={mePush} />;
-    }
-  };
-
-  // ── Share to community (from SummaryScreen) ──────────────────
-  const handleShareToCommunity = (replayData) => {
-    setActiveTab('community');
-    setCommunityNav([
-      { screen: 'feed' },
-      { screen: 'create', params: { replayData, type: 'replay' } },
-    ]);
-  };
-
-  // ── Route home content ────────────────────────────────────────
-  const renderHomeContent = () => {
-    if (activeTab === 'community') return renderCommunityScreen();
-    if (activeTab === 'me')        return renderMeScreen();
-    if (activeTab === 'tools') {
-      if (toolsSubScreen === 'ledger')      return <LedgerScreen onBack={() => setToolsSubScreen(null)} />;
-      if (toolsSubScreen === 'tableLedger') return <TableLedgerScreen onBack={() => setToolsSubScreen(null)} />;
-      if (toolsSubScreen === 'equity')      return <EquityScreen onBack={() => setToolsSubScreen(null)} />;
-      return <ToolsScreen onNavigate={setToolsSubScreen} />;
-    }
-    return <HomeScreen />;
-  };
-
-  return (
-    <div className="font-sans max-w-md mx-auto relative bg-slate-900 border-x border-slate-800 min-h-screen shadow-2xl overflow-hidden">
-      {isHome && renderHomeContent()}
-      {stage === 'setup'      && <SetupScreen />}
-      {stage === 'setupV2'    && <SetupScreenV2 />}
-      {stage === 'play'       && <PlayScreen />}
-      {stage === 'resolution' && <ResolutionScreen />}
-      {stage === 'summary'    && <SummaryScreen onShareToCommunity={handleShareToCommunity} />}
-      {isHome && <BottomTabBar activeTab={activeTab} onTabChange={handleTabChange} />}
-    </div>
-  );
+// 每个页面都有真实地址：手机返回键可用，链接能直接发出去
+function Page({ path }) {
+  const [, a, b] = path.split('/');
+  switch (a) {
+    case 'new': return <New />;
+    case 'quick': return <Quick />;
+    case 'flash': return <Flash />;
+    case 'text': return <Text />;
+    case 'play': return <Play />;
+    case 'h': return <HandPage key={b} id={b} />;
+    case 'data': return <Data />;
+    case 'tools':
+      if (b === 'ledger') return <LedgerScreen onBack={toTools} />;
+      if (b === 'tableLedger') return <TableLedgerScreen onBack={toTools} />;
+      if (b === 'equity') return <EquityScreen onBack={toTools} />;
+      return <ToolsScreen onNavigate={(id) => nav(`/tools/${id}`)} />;
+    case 'feed': return <CommunityFeed onNavigate={go} />;
+    case 'p': return <PostDetail key={b} postId={b} onBack={toFeed} onNavigate={go} />;
+    case 'talk': return <CreatePost onBack={toFeed} onSuccess={published} />;
+    case 'edit': return editingPost()?.id === b ? <CreatePost onBack={toFeed} initialData={{ editPost: editingPost() }} onSuccess={published} /> : <PostDetail postId={b} onBack={toFeed} onNavigate={go} />;
+    case 'search': return <SearchPage onBack={toFeed} onNavigate={go} />;
+    case 'notifications': return <NotificationsPage onBack={toFeed} onNavigate={go} />;
+    case 'u': return <UserProfile key={b} userId={b} onBack={toFeed} onNavigate={go} />;
+    case 'me': return <SettingsPage onBack={toMe} onNavigate={go} />;
+    case 'likes': return <MyLikesPage onBack={toMe} onNavigate={go} />;
+    case 'about': return <AboutPage onBack={toMe} />;
+    case 'feedback': return <FeedbackPage onBack={toMe} />;
+    case 'login': return <LoginPage onBack={() => back('/')} onSuccess={afterLogin} onGoRegister={() => nav('/register', true)} />;
+    case 'register': return <RegisterPage onBack={() => back('/')} onSuccess={afterLogin} onGoLogin={() => nav('/login', true)} />;
+    default: return <Home />;
+  }
 }
 
 export default function App() {
+  const path = usePath();
   return (
     <AuthProvider>
-      <GameProvider>
-        <AppRouter />
-      </GameProvider>
+      <div className="font-sans max-w-md mx-auto relative bg-felt-700 text-white min-h-screen">
+        <Page path={path} />
+        {isTab(path) && <BottomTabBar />}
+        <Toasts />
+      </div>
     </AuthProvider>
   );
 }
