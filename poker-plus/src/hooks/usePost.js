@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.ts';
+import { dropPost } from './usePosts';
 import { useAuth } from '../contexts/AuthContext';
 
 const thread = (list) => list.filter(c => !c.parent_id).map(c => ({ ...c, replies: list.filter(r => r.parent_id === c.id) }));
@@ -20,6 +21,6 @@ export function usePost(postId) {
     reveal: async () => { const r = await api('POST', `/posts/${postId}/reveal`); setData(d => ({ ...d, post: r.post })); },
     addComment: async (content, replyTo) => { await api('POST', `/posts/${postId}/comments`, { content, reply_to: replyTo }); await load(); },
     deleteComment: async (id) => { await api('DELETE', `/comments/${id}`); await load(); },
-    deletePost: () => api('DELETE', `/posts/${postId}`),
+    deletePost: async () => { await api('DELETE', `/posts/${postId}`); dropPost(postId); },
   };
 }

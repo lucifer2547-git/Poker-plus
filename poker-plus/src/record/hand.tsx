@@ -20,12 +20,15 @@ export function Felt({ h, upto, showVs = true, net }: { h: Hand; upto?: number; 
 }
 
 export function HandPage({ id }: { id: string }) {
-  const s = useStore(), r = s.recs.get(id), h = r && !r.deleted ? (r.data as Hand) : null, [play, setPlay] = useState(false), [note, setNote] = useState<string | null>(null);
+  const s = useStore(), r = s.recs.get(id), h = r && !r.deleted ? (r.data as Hand) : null, [play, setPlay] = useState(false), [note, setNote0] = useState<string | null>(() => { const d = ls.get<any>("pp_note", null); return d?.id === id ? d.t : null; });
+  const setNote = (t: string) => { setNote0(t); ls.set("pp_note", { id, t }); }; // 先放草稿，失去焦点再正式保存
   const [share, setShare] = useState(() => { const x = ls.get("pp_share_now", "") === id; if (x) ls.set("pp_share_now", null); return x; });
+  // 上次写完没来得及保存就刷新了：补存
+  useEffect(() => { if (s.ready && h && note !== null && note !== h.note) save("hand", { ...h, note }, id).then(() => ls.set("pp_note", null)).catch(() => {}); }, [s.ready]);
   if (!s.ready) return <main className="rec page"><Bar title="手牌复盘" /></main>;
   if (!h) return <main className="rec page"><Bar title="手牌复盘" onBack={() => back("/")} /><p className="mute pad">本机没有这手牌。如果是在别的设备上记的，登录后会自动同步过来。</p></main>;
   const res = settle(h), hi = heroIndex(h), st = stateAt(h), net = res.net[hi];
-  const put = (p: Partial<Hand>) => save("hand", { ...h, ...p }, id).catch(() => toast("没存下来：本机空间不足")), saveNote = () => { if (note !== null && note !== h.note) put({ note }); };
+  const put = (p: Partial<Hand>) => save("hand", { ...h, ...p }, id).catch(() => toast("没存下来：本机空间不足")), saveNote = () => { if (note !== null && note !== h.note) put({ note }); if (ls.get<any>("pp_note", null)?.id === id) ls.set("pp_note", null); };
   const draft = (hand: Hand, preset?: (Card | null)[]) => { if (!okToDrop()) return; saveNote(); ls.set("pp_draft", { id, hand, marks: [], preset }); nav("/play"); };
   // 极速记的牌补成完整牌谱：位置、手牌、公共牌都带过去
   const expand = () => {

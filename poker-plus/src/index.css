@@ -21,3 +21,5 @@ body {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+/* 小于 16px 的输入框，iPhone 点一下就会把整页放大 */
+input.text-sm,input.text-xs,textarea.text-sm,select.text-sm,input[class*='text-[1']{font-size:16px}

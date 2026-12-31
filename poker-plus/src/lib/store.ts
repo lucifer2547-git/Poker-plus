@@ -27,10 +27,15 @@ let dbp: Promise<IDBDatabase> | null = null;
 const db = () => (dbp ??= new Promise((ok, no) => {
   const r = indexedDB.open("poker-plus", 1);
   r.onupgradeneeded = () => r.result.createObjectStore("records", { keyPath: "id" });
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error("blocked"));
+  r.onsuccess = () => { const d = r.result; d.onclose = d.onversionchange = () => { d.close(); dbp = null; }; ok(d); }; r.onerror = () => no(r.error); r.onblocked = () => no(new Error("blocked"));
 }));
 async function write(rs: Rec[]) {
   if (!rs.length || !state.persistent) return;
+  // iPhone 切到后台久了会断开数据库连接，重连一次再写
+  try { await put(rs); } catch { dbp = null; await put(rs); }
+  chan?.postMessage(1);
+}
+async function put(rs: Rec[]) {
   const d = await db();
   await new Promise<void>((ok, no) => {
     const t = d.transaction("records", "readwrite", { durability: "strict" });
@@ -41,6 +46,12 @@ async function write(rs: Rec[]) {
 async function readAll(): Promise<Rec[]> {
   const d = await db();
   return new Promise((ok, no) => { const q = d.transaction("records").objectStore("records").getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+}
+// 多个标签页：别的页写了数据或登录/退出，这页跟着更新
+const chan = (() => { try { return new BroadcastChannel("poker-plus"); } catch { return null; } })();
+async function reread() {
+  if (!state.ready || !state.persistent) return;
+  try { const m = new Map(state.recs); for (const r of await readAll()) { const l = m.get(r.id); if (!l || r.updated > l.updated || (r.updated === l.updated && (r.owner !== l.owner || r.dirty !== l.dirty))) m.set(r.id, r); } set({ recs: m }); } catch {}
 }
 async function commit(rs: Rec[]) {
   await write(rs); // 先落盘，再更新界面
@@ -123,12 +134,17 @@ async function doSync() {
 }
 
 // ---- 账号 ----
+// 记住每个账号编号对应的邮箱：服务器数据丢失、用同一邮箱重新注册后，本机牌谱能认回来
+const owners = () => ls.get<Record<string, string>>("pp_owners", {});
+/** 没有主人的、或属于同一邮箱旧账号的记录，都归到这个账号 */
+async function adopt(user: User) {
+  const o = owners(), mail = user.email.toLowerCase(); if (o[user.id] !== mail) ls.set("pp_owners", { ...o, [user.id]: mail });
+  await commit([...state.recs.values()].filter((r) => r.owner === null || (r.owner !== user.id && o[r.owner] === mail)).map((r) => ({ ...r, owner: user.id, dirty: true, bad: false })));
+}
 async function enter(user: User) {
   ls.set("pp_user", user);
-  // 未登录时记的牌全部归到这个账号
-  const adopt = [...state.recs.values()].filter((r) => r.owner === null).map((r) => ({ ...r, owner: user.id, dirty: true }));
   set({ user, sync: "idle" });
-  await commit(adopt);
+  await adopt(user); // 未登录时记的牌全部归到这个账号
   if (!DEMO) sync();
 }
 export async function signIn(email: string, password: string) { await enter((await api("POST", "/login", { email, password })).user); }
@@ -187,8 +203,14 @@ export async function boot() {
   set({ ready: true });
   if (DEMO) return;
   navigator.storage?.persist?.().catch(() => {});
-  if (state.user) { sync(); refreshMe(); }
+  // 上次登录后还没归类完就刷新了，或另一个标签页在登录前记的牌：这里补上
+  if (state.user) { await adopt(state.user).catch(() => {}); sync(); refreshMe(); }
   else api("GET", "/me").then((r) => r.user && enter(r.user)).catch(() => {});
+  addEventListener("storage", (e) => {
+    if (e.key !== "pp_user") return; const user = ls.get<User | null>("pp_user", null);
+    if (user?.id !== state.user?.id) { set({ user, sync: "idle" }); reread().then(() => user && adopt(user)).then(() => sync()).catch(() => {}); }
+  });
+  if (chan) chan.onmessage = () => { reread(); };
   addEventListener("online", () => sync());
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
   setInterval(() => { if (state.sync === "offline" || state.sync === "error" || pending(state)) sync(); }, 30000);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { openDb } from "../db.ts";
+import { isPersistent, openDb } from "../db.ts";
 import { createApp } from "../app.ts";
 import { positions, type Hand } from "../../shared/hand.ts";
 
@@ -99,4 +99,18 @@ test("分享到某条街：后续不出服务器，公布后才可见并通知�
   p = await see(g); assert.equal(p.hand.events.length, 6); assert.deepEqual(p.hand.players[1].cards, ["7d", "7s"]); assert.equal((await b("GET", "/api/notifications")).notifications[0].type, "reveal");
   await a("POST", "/api/posts", { id: "post-cut1", title: "只改标题", body: "" }); assert.equal((await see(g)).closed, false);
   await a("POST", "/api/posts", { id: "post-ask1", title: "带投票", hand: h, ask: 4, cut: 6 }); assert.equal((await g("GET", "/api/posts/post-ask1")).post.hand.events.length, 4, "有提问时停在提问点");
+});
+test("游客投票后注册，票归到账号；换了提问点旧票作废", async () => {
+  const app = setup(), a = client(app), g = client(app); await reg(a, "a@x.co"); await a("POST", "/api/posts", { ...P, id: "post-vote" });
+  const ask = (await a("GET", "/api/posts/post-vote")).post.ask; assert.notEqual(ask, null);
+  await g("POST", "/api/posts/post-vote/vote", { choice: "call" }); await reg(g, "g@x.co");
+  let v = (await g("GET", "/api/posts/post-vote")).vote; assert.equal(v.mine, "call"); assert.deepEqual(v.counts, { call: 1 });
+  v = (await g("POST", "/api/posts/post-vote/vote", { choice: "fold" })).vote; assert.deepEqual(v.counts, { call: 1 }, "不能换身份再投一次");
+  await a("POST", "/api/posts", { ...P, id: "post-vote", title: "只改标题不影响投票" }); assert.deepEqual((await g("GET", "/api/posts/post-vote")).vote.counts, { call: 1 });
+  await a("POST", "/api/posts", { ...P, id: "post-vote", ask: null }); assert.deepEqual((await g("GET", "/api/posts/post-vote")).vote.counts, {});
+});
+test("匿名卷不算持久化", () => {
+  const l = (root: string) => `36 35 8:1 ${root} /data rw,relatime - ext4 /dev/sda1 rw`;
+  assert.equal(isPersistent(l("/var/lib/docker/volumes/poker-data/_data"), "/data"), true); assert.equal(isPersistent(l("/srv/poker"), "/data"), true);
+  assert.equal(isPersistent(l(`/var/lib/docker/volumes/${"a1".repeat(32)}/_data`), "/data"), false); assert.equal(isPersistent("", "/data"), false);
 });

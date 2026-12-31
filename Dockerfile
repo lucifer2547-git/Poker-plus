@@ -19,6 +19,6 @@ COPY --from=builder /app/server ./server
 COPY --from=builder /app/src/utils/contentFilter.js ./src/utils/contentFilter.js
 # 端口保持 80，和之前的部署设置一致
 ENV NODE_ENV=production IN_DOCKER=1 DATA_DIR=/data PORT=80 TRUST_PROXY=1
-VOLUME /data
+# 不写 VOLUME：那样会自动建匿名卷，看起来挂载了，重新部署却会换新的
 EXPOSE 80
 CMD ["node", "--no-warnings", "server/index.ts"]

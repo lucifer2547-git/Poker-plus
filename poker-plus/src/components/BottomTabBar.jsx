@@ -19,7 +19,7 @@ export default function BottomTabBar() {
           {TABS.map(({ to, label, center }) => {
             const on = path === to;
             if (center) return (
-              <button key={to} onClick={() => (inFeed ? setOpen('menu') : nav(to))} aria-label={inFeed ? '发布' : '社区'} className="flex-1 flex justify-center">
+              <button key={to} onClick={() => (inFeed ? setOpen('menu') : nav(to))} className="flex-1 flex justify-center">
                 <span className="h-[40px] min-w-[64px] px-3 whitespace-nowrap shrink-0 rounded-[13px] bg-red-500 text-white font-bold text-[15px] flex items-center justify-center gap-1 active:scale-95 transition-transform" style={{ background: '#ff2442' }}>
                   {inFeed ? <><Plus size={20} strokeWidth={3} />分享</> : <><Spade size={16} fill="currentColor" />社区</>}
                 </span>

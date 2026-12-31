@@ -2,13 +2,13 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { backup, openDb } from "./db.ts";
+import { backup, isPersistent, openDb } from "./db.ts";
 import { createApp } from "./app.ts";
 
 const DATA = process.env.DATA_DIR ?? "./data";
 const PORT = Number(process.env.PORT ?? 8787);
 // 容器里数据目录必须挂载到外面，否则每次重新部署都会清空
-const mounted = !process.env.IN_DOCKER || readFileSync("/proc/mounts", "utf8").split("\n").some((l) => l.split(" ")[1] === DATA);
+const mounted = !process.env.IN_DOCKER || isPersistent(readFileSync("/proc/self/mountinfo", "utf8"), DATA);
 if (!mounted) console.warn(`⚠️ ${DATA} 没有挂载持久化卷：重新部署会丢失所有账号和牌谱！请在部署平台给它加一个 Volume。`);
 const db = openDb(DATA);
 const { app, postMeta } = createApp(db, {

@@ -4,11 +4,14 @@ export const DEMO = import.meta.env.VITE_DEMO === "1";
 export const ask = (m: string) => DEMO || confirm(m);
 export class ApiError extends Error { status: number; constructor(status: number, m: string) { super(m); this.status = status; } }
 
+/** 旧 iPhone 和微信内置浏览器没有 AbortSignal.timeout */
+function timeout(ms: number) { if (AbortSignal.timeout) return AbortSignal.timeout(ms); const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }
+
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
   if (DEMO) return demoApi(method, path, body) as T;
   let r: Response;
   try {
-    r = await fetch("/api" + path, { method, credentials: "same-origin", signal: AbortSignal.timeout(20000),
+    r = await fetch("/api" + path, { method, credentials: "same-origin", signal: timeout(20000),
       headers: { "x-poker-plus": "1", ...(body !== undefined && { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch { throw new ApiError(0, "连不上服务器，请检查网络后重试"); }
   const j = await r.json().catch(() => null);

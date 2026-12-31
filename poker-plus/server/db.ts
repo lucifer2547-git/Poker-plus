@@ -56,3 +56,9 @@ export function backup(db: DatabaseSync, dir: string) {
   const all = readdirSync(out).filter((f) => /^poker-plus-[\d-]+\.db$/.test(f)).sort();
   for (const f of all.slice(0, -14)) unlinkSync(join(out, f));
 }
+
+/** 数据目录有没有挂到容器外面。匿名卷（名字是 64 位随机串）每次部署都会换新的，等于没挂。 */
+export function isPersistent(mountinfo: string, dir: string) {
+  const m = mountinfo.split("\n").map((l) => l.split(" ")).filter((f) => f[4] === dir).pop();
+  return !!m && !/\/volumes\/[0-9a-f]{64}\/_data$/.test(m[3]);
+}

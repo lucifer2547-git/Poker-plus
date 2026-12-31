@@ -60,6 +60,8 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     run("DELETE FROM tokens WHERE expires < ?", now());
     run("INSERT INTO tokens VALUES(?,?,?)", sha(t), id, now() + 180 * DAY);
     cookie(c, "pp", t, 180);
+    // 登录前以游客身份投的票归到账号，不能再投一次
+    const v = getCookie(c, "ppv"); if (v?.startsWith("a-")) { run("UPDATE OR IGNORE votes SET voter=? WHERE voter=?", id, v); run("DELETE FROM votes WHERE voter=?", v); }
   };
   const isAdmin = (u: User | null) => !!u && admins.has(u.email.toLowerCase());
   const byId = (id: string): User => get("SELECT id, email, pw, nick, nick_changed, bio, avatar_v, created FROM users WHERE id = ?", id);
@@ -86,7 +88,7 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(c, 400, "邮箱格式不对");
     if (pw.length < 8 || pw.length > 200) return fail(c, 400, "密码至少 8 位");
     if (!nick) return fail(c, 400, "给自己起个昵称");
-    if (limited(`reg:${ip(c)}`, 10, 3600e3)) return fail(c, 429, "注册太频繁，请一小时后再试");
+    if (limited(`reg:${ip(c)}`, 100, 3600e3)) return fail(c, 429, "注册太频繁，请一小时后再试"); // 同一桌人常共用一个 WiFi，不能太紧
     if (!checkContent(nick).isClean) return fail(c, 400, "这个昵称不能用，换一个");
     if (nickTaken(nick)) return fail(c, 409, "这个昵称已经有人用了，换一个");
     if (get("SELECT 1 FROM users WHERE email = ?", email)) return fail(c, 409, "这个邮箱已经注册，请直接登录");
@@ -98,7 +100,7 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
   });
   app.post("/api/login", async (c) => {
     const b = await body(c); const email = text(b.email, 120).toLowerCase();
-    if (limited(`in:${ip(c)}`, 30, 600e3) || limited(`in:${email}`, 10, 600e3)) return fail(c, 429, "尝试次数太多，请 10 分钟后再试");
+    if (limited(`in:${ip(c)}`, 200, 600e3) || limited(`in:${email}`, 10, 600e3)) return fail(c, 429, "尝试次数太多，请 10 分钟后再试");
     const u = get("SELECT * FROM users WHERE email = ?", email);
     const ok = await checkPw(String(b.password ?? "").slice(0, 200), u?.pw ?? `${"0".repeat(32)}:${"0".repeat(128)}`);
     if (!u || !ok) return fail(c, 401, "邮箱或密码不对");
@@ -230,7 +232,7 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     const keep = had && b.hand === undefined, talk = keep ? !had.hand : !b.hand;
     if (!keep && !talk && !isHand(b.hand)) return fail(c, 400, "牌谱数据不完整，无法发布");
     if (talk && bd.length < 10) return fail(c, 400, "正文至少 10 个字");
-    const ck = checkPost({ title, body: bd }); if (!ck.isClean) return fail(c, 400, ck.message ?? "内容里有不能发布的词");
+    const ck = checkPost({ title, body: [bd, ...(Array.isArray(b.tags) ? b.tags : [])].join("\n") }); if (!ck.isClean) return fail(c, 400, ck.message ?? "内容里有不能发布的词");
     if (!had && limited(`post:${me.id}`, 30, 3600e3)) return fail(c, 429, "发得太快了，休息一会儿再发");
     const tags = JSON.stringify((Array.isArray(b.tags) ? b.tags : []).map((t: unknown) => text(t, 20)).filter(Boolean).slice(0, 5));
     // 私人字段不论客户端传没传都清掉
@@ -242,6 +244,7 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     // 重复提交同一篇（网络重试）只会更新，不会发两遍
     run(`INSERT INTO posts(id,user_id,title,body,hand,ask,cut,revealed,tags,listed,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET title=excluded.title, body=excluded.body, hand=excluded.hand, ask=excluded.ask, cut=excluded.cut, revealed=excluded.revealed, tags=excluded.tags, listed=excluded.listed`, b.id, me.id, title, bd, hand, ask, cut, revealed, tags, listed, now());
+    if (had && had.ask !== ask) run("DELETE FROM votes WHERE post_id=?", b.id); // 问的是另一个决定了，旧票不算
     return c.json({ post: outPost(visible(b.id, me), me) });
   });
   app.get("/api/posts/:id", (c) => {
@@ -271,7 +274,7 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     const me = user(c), r = visible(c.req.param("id"), me), ch = (await body(c)).choice;
     if (!r || r.ask === null) return fail(c, 404, "这手牌没有投票");
     if (!["fold", "check", "call", "raise", "allin"].includes(ch)) return fail(c, 400, "选项不对");
-    if (limited(`vote:${ip(c)}`, 120, 3600e3)) return fail(c, 429, "投票太频繁，请稍后再试");
+    if (limited(`vote:${ip(c)}`, 600, 3600e3)) return fail(c, 429, "投票太频繁，请稍后再试");
     const v = voter(c, me, true);
     run("INSERT OR IGNORE INTO votes VALUES(?,?,?)", r.id, v, ch); // 看到答案后不能改票
     return c.json({ vote: tally(c, me, r.id, v) });

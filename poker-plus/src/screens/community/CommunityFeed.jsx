@@ -3,14 +3,17 @@ import { Bell, Loader2, RefreshCw, Search } from 'lucide-react';
 import { usePosts } from '../../hooks/usePosts';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
+import { isBack } from '../../lib/router.ts';
 import Waterfall from '../../components/community/Waterfall';
 
 const KINDS = [['all', '全部'], ['replay', '牌谱'], ['discussion', '讨论']];
 
+let last = { hot: false, kind: 'all' };
 export default function CommunityFeed({ onNavigate }) {
   const { isLoggedIn } = useAuth();
-  const [hot, setHot] = useState(false);
-  const [kind, setKind] = useState('all');
+  const [hot, setHot] = useState(() => isBack() && last.hot);
+  const [kind, setKind] = useState(() => (isBack() ? last.kind : 'all'));
+  last = { hot, kind };
   const { posts, loading, loadingMore, hasMore, loadMore, refresh, error } = usePosts(kind, hot ? { sort: 'hot' } : {});
   const { unreadCount } = useNotifications();
   // 快到底时自动加载下一页

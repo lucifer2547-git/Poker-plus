@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, X, Loader2 } from 'lucide-react';
 import { checkPost } from '../../utils/contentFilter';
 import { api } from '../../lib/api.ts';
+import { nav } from '../../lib/router.ts';
+import { toast } from '../../record/ui.tsx';
 import { ls, uid } from '../../lib/store.ts';
 
 const MAX_TAGS = 5;
@@ -13,14 +15,14 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
   const isEditing = !!editPost;
 
   const type = editPost?.type || 'discussion';
-  const [id] = useState(() => editPost?.id || uid()); // 固定编号，网络重试不会发两遍
-  const draft = editPost || ls.get('pp_talk', {});
+  const [id] = useState(() => editPost?.id || ls.get('pp_talk', {})?.id || uid()); // 固定编号，网络重试或刷新重发都不会发两遍
+  const kept = editPost && ls.get('pp_edit', null), draft = (kept?.id === id ? kept : editPost) || ls.get('pp_talk', {});
   const [title, setTitle]       = useState(draft.title || '');
   const [body, setBody]         = useState(draft.body || '');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags]         = useState(draft.tags || []);
   // 写到一半离开或登录过期，内容不丢
-  useEffect(() => { if (!editPost) ls.set('pp_talk', { title, body, tags }); }, [title, body, tags]);
+  useEffect(() => { if (editPost) ls.set('pp_edit', title !== editPost.title || body !== editPost.body || tags.join() !== (editPost.tags || []).join() ? { id, title, body, tags } : null); else ls.set('pp_talk', title || body || tags.length ? { id, title, body, tags } : null); }, [title, body, tags]);
   const [error, setError]       = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -46,9 +48,10 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
 
     try {
       await api('POST', '/posts', { id, title, body, tags });
-      ls.set('pp_talk', null);
+      ls.set(isEditing ? 'pp_edit' : 'pp_talk', null);
       onSuccess?.(id);
     } catch (err) {
+      if (err.status === 401) { ls.set('pp_after', isEditing ? `/p/${id}` : '/talk'); nav('/login'); toast('登录已过期，重新登录后接着发'); return; }
       setError(err.message || (isEditing ? '保存失败，请稍后重试' : '发布失败，请稍后重试'));
     } finally {
       setSubmitting(false);

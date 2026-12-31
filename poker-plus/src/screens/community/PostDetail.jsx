@@ -9,19 +9,20 @@ import AuthModal from '../../components/community/AuthModal';
 import ReportModal from '../../components/community/ReportModal';
 import { PostHand } from '../../record/hand.tsx';
 import { Sheet, toast, when } from '../../record/ui.tsx';
+import { ls } from '../../lib/store.ts';
 import { ask, DEMO } from '../../lib/api.ts';
 
 export default function PostDetail({ postId, onBack, onNavigate }) {
   const { user, isLoggedIn } = useAuth();
   const { post, comments, vote, castVote, reveal, loading, error, addComment, deleteComment, deletePost } = usePost(postId);
-  const [replyTo, setReplyTo] = useState(null);
+  const [replyTo, setReplyTo] = useState(() => { const d = ls.get('pp_cm', null); return d?.id === postId ? d.replyTo ?? null : null; });
   const [open, setOpen] = useState(''); // '' | menu | auth | report
   const [busy, setBusy] = useState(false);
   const needAuth = () => setOpen('auth');
 
   const comment = async (text) => {
-    if (!isLoggedIn) { needAuth(); return false; }
-    setBusy(true); try { await addComment(text, replyTo?.id || null); setReplyTo(null); return true; } catch (e) { toast(e.message); return false; } finally { setBusy(false); }
+    if (busy) return false; if (!isLoggedIn) { needAuth(); return false; }
+    setBusy(true); try { await addComment(text, replyTo?.id || null); setReplyTo(null); return true; } catch (e) { if (e.status === 401) needAuth(); else toast(e.message); return false; } finally { setBusy(false); }
   };
   const remove = async () => {
     setOpen(''); if (!ask('删除这篇帖子？评论和投票会一起删除，自己的牌谱不受影响。')) return;

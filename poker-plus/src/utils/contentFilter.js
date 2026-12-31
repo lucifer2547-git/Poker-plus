@@ -53,7 +53,7 @@ export function checkContent(text) {
     isClean: found.length === 0,
     blockedWords: found,
     message: found.length > 0
-      ? '您的内容包含违规词汇，无法发布。Poker+ 是技术讨论社区，不支持赌博招募等内容。'
+      ? `“${found.join('”“')}”不能发布，换个说法再试。这里只讨论牌技，不能约局、留联系方式或推广。`
       : null,
   };
 }

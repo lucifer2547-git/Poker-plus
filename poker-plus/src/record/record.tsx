@@ -119,21 +119,25 @@ export function Quick() {
 // ---- 极速记 ----
 type At = { t: "me" | "b" | string; i: number } | null;
 export function Flash() {
-  const f = getSetup(); const [me, setMe] = useState<(Card | null)[]>([null, null]), [b, setB] = useState<(Card | null)[]>([null, null, null, null, null]), [v, setV] = useState<string[]>([]), [vc, setVc] = useState<Record<string, (Card | null)[]>>({});
-  const [at, setAt] = useState<At>({ t: "me", i: 0 }), [sign, setSign] = useState<1 | -1 | 0 | null>(null), [amt, setAmt] = useState(""), [note, setNote] = useState(""), busy = useRef(false);
+  const f = getSetup(), [d0] = useState(() => ls.get<any>("pp_flash", null)); const [me, setMe] = useState<(Card | null)[]>(d0?.me ?? [null, null]), [b, setB] = useState<(Card | null)[]>(d0?.b ?? [null, null, null, null, null]), [v, setV] = useState<string[]>(d0?.v ?? []), [vc, setVc] = useState<Record<string, (Card | null)[]>>(d0?.vc ?? {});
+  const [at, setAt] = useState<At>(d0 ? null : { t: "me", i: 0 }), [sign, setSign] = useState<1 | -1 | 0 | null>(d0?.sign ?? null), [amt, setAmt] = useState(d0?.amt ?? ""), [note, setNote] = useState(d0?.note ?? ""), busy = useRef(false);
   const used = new Set([...me, ...b, ...v.slice(1).flatMap((p) => vc[p] ?? [])].filter(isCard));
   const put = (c: Card) => { if (!at) return; const { t, i } = at; const upd = (a: (Card | null)[]) => a.map((x, k) => (k === i ? c : x));
     if (t === "me") { setMe(upd(me)); setAt(i ? { t: "b", i: 0 } : { t, i: 1 }); } else if (t === "b") { setB(upd(b)); setAt(i < 4 ? { t, i: i + 1 } : null); } else { setVc({ ...vc, [t]: upd(vc[t] ?? [null, null]) }); setAt(i ? null : { t, i: 1 }); } };
   const slot = (t: string, i: number, c: Card | null, size: "m" | "s", name: string) => { const on = at?.t === t && at.i === i; return <button key={i} className={`slot ${on ? "on" : ""}`} aria-label={`${name}第 ${i + 1} 张`} onClick={() => { const clr = (a: (Card | null)[]) => a.map((x, k) => (k === i ? null : x)); if (t === "me") setMe(clr(me)); else if (t === "b") setB(clr(b)); else setVc({ ...vc, [t]: clr(vc[t] ?? [null, null]) }); setAt({ t, i }); }}>{c ? <Pc c={c} size={size} /> : <span className={`pc ${size} hole ${on ? "next" : ""}`} />}</button>; };
   const name = !at ? "" : at.t === "me" ? `我的第 ${at.i + 1} 张` : at.t === "b" ? ["翻牌第 1 张", "翻牌第 2 张", "翻牌第 3 张", "转牌", "河牌"][at.i] : `${at.t} 第 ${at.i + 1} 张`;
   const empty = !used.size && sign === null && !note.trim();
+  const clear = () => { setMe([null, null]); setB([null, null, null, null, null]); setV([]); setVc({}); setSign(null); setAmt(""); setNote(""); setAt({ t: "me", i: 0 }); };
+  // 填到一半刷新或来电话都不丢
+  useEffect(() => { ls.set("pp_flash", empty && !v.length ? null : { me, b, v, vc, sign, amt, note }); }, [me, b, v, vc, sign, amt, note]);
+  useEffect(() => { if (d0) toast("接着上次没存的这手", { label: "清空", run: clear }); }, []);
   const store = async (then: "share" | "next" | "view") => {
     if (busy.current) return; if (empty) return toast("至少记一张牌、一个输赢，或者一句话"); if (sign && !(+amt > 0)) return toast("填一下输赢多少，或者点一下取消“赢/输”"); busy.current = true;
     const n = b.reduce((a, c, i) => (c ? i + 1 : a), 0); const ev: Ev[] = []; if (n) ev.push({ t: "board", cards: b.slice(0, 3) }); if (n > 3) ev.push({ t: "board", cards: [b[3]] }); if (n > 4) ev.push({ t: "board", cards: [b[4]] });
     const hand = newHand({ ...sess("", +f.bb || 2), sb: +f.sb || 0, bb: +f.bb || 0, blinds: false, heroId: 0, players: (v.length ? v : [""]).map((p, id) => ({ id, pos: p, name: "", stack: null, cards: id ? vc[p] ?? [null, null] : me })), events: ev, brief: { net: sign === null ? null : round2(sign * +amt || 0) }, note: note.trim(), firstPost: 0 });
     const id = uid(); try { await save("hand", hand, id); } catch { busy.current = false; return toast("没存下来：本机空间不足或浏览器不允许"); }
-    busy.current = false; if (then === "share") return shareNow(id); if (then === "view") return nav(`/h/${id}`, true);
-    setMe([null, null]); setB([null, null, null, null, null]); setV([]); setVc({}); setSign(null); setAmt(""); setNote(""); setAt({ t: "me", i: 0 }); scrollTo(0, 0); toast("已保存，记下一手");
+    ls.set("pp_flash", null); busy.current = false; if (then === "share") return shareNow(id); if (then === "view") return nav(`/h/${id}`, true);
+    clear(); scrollTo(0, 0); toast("已保存，记下一手");
   };
   return <main className={`rec page flash ${at ? "picking" : "has-foot"}`}><Bar title="极速记" right={<button className="link" onClick={() => store("next")} disabled={empty}>存，下一手</button>} />
     <div className="fl-felt"><div><span>我的牌</span><div className="pcs">{me.map((c, i) => slot("me", i, c, "m", "我的"))}</div></div><div><span>公共牌</span><div className="pcs">{b.map((c, i) => slot("b", i, c, "m", "公共牌"))}</div></div></div>

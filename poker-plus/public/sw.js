@@ -1,6 +1,11 @@
 // 离线外壳：没有信号也能打开并记牌。接口请求永远直连，不缓存。
 const C = "pp-shell-1";
-self.addEventListener("install", (e) => e.waitUntil(caches.open(C).then((c) => c.add("/")).then(() => self.skipWaiting())));
+self.addEventListener("install", (e) => e.waitUntil((async () => {
+  const c = await caches.open(C), r = await fetch("/", { cache: "reload" }), html = await r.clone().text(); await c.put("/", r);
+  // 第一次打开就把脚本和样式也存下；要去重，同一地址加两次会整体失败
+  await c.addAll([...new Set(html.match(/\/assets\/[\w.-]+/g))]).catch(() => {});
+  await self.skipWaiting();
+})()));
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);

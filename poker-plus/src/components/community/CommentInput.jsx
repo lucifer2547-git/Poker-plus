@@ -1,15 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Heart, MessageCircle, X } from 'lucide-react';
 import { useLike } from '../../hooks/useLike';
+import { ls } from '../../lib/store.ts';
 import { useAuth } from '../../contexts/AuthContext';
 
 /** 底部条：平时是输入框 + 点赞 + 评论数，开始输入后变成发送 */
 export default function CommentInput({ post, count, onSubmit, replyTo, onCancelReply, disabled, onNeedAuth }) {
   const { user } = useAuth();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => { const d = ls.get('pp_cm', null); return d?.id === post.id ? d.text : ''; });
+  // 刷新、去登录、发送失败，写的字都不丢
+  useEffect(() => { if (text) ls.set('pp_cm', { id: post.id, text, replyTo }); else if (ls.get('pp_cm', null)?.id === post.id) ls.set('pp_cm', null); }, [text, replyTo]);
   const ref = useRef(null);
   const like = useLike('post', post.id, post.like_count, post.liked);
-  useEffect(() => { if (replyTo) ref.current?.focus(); }, [replyTo]);
+  const seen = useRef(replyTo);
+  useEffect(() => { if (replyTo && replyTo !== seen.current) ref.current?.focus(); seen.current = replyTo; }, [replyTo]);
   const send = async () => { const t = text.trim(); if (t && !disabled && await onSubmit(t)) { setText(''); if (ref.current) ref.current.style.height = 'auto'; } };
   return (
     <div className="fixed left-0 right-0 bottom-0 max-w-md mx-auto z-30 bg-white border-t border-gray-700 px-3 pt-2" style={{ paddingBottom: 'calc(8px + env(safe-area-inset-bottom))' }}>
