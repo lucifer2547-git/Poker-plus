@@ -89,7 +89,7 @@ export function lines(h: Hand, upto = h.events.length): Line[] {
   });
   if (h.startStreet === 1) {
     // 没有逐步记翻前，就写清每个人留了多少在底池
-    const hi = heroIndex(h), acts = [...h.players.map((p, i) => ({ who: i === hi ? "我" : label(p), hero: i === hi, text: `投入 ${fmt(h.startEach)}`, k: "call" })), ...(h.folded ?? []).map((f) => ({ who: f.pos, hero: false, text: `弃掉 ${fmt(f.amt)}`, k: "dead" }))];
+    const hi = heroIndex(h), acts = [...h.players.map((p, i) => ({ who: i === hi ? "我" : label(p), hero: i === hi, text: `投入 ${fmt(h.startEach)}`, k: "call" })), ...(h.startDead > 0 ? [{ who: "其他", hero: false, text: `留下 ${fmt(h.startDead)}`, k: "dead" }] : [])];
     out[0] = { ...out[0], pot: round2(h.sb + h.bb), acts: acts.map((a, k) => ({ ...a, i: -1 - k })) };
   }
   return out;

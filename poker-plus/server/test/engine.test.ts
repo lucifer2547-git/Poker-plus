@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluate, equity, handName } from "../../shared/cards.ts";
-import { foldedBefore, isHand, legal, positions, settle, stateAt, type Act, type Hand } from "../../shared/hand.ts";
+import { flopPot, isHand, legal, positions, settle, stateAt, type Act, type Hand } from "../../shared/hand.ts";
 import { fromLegacy } from "../../shared/legacy.ts";
 
 const mk = (n: number, stacks: (number | null)[] = [], over: Partial<Hand> = {}): Hand => ({
@@ -133,13 +133,8 @@ test("导入旧版快捷存档", () => {
   assert.ok(isHand(h)); assert.equal(stateAt(h).pot, 50); assert.deepEqual(settle(h).net, [-25, 25]);
   assert.equal(fromLegacy({}), null); assert.equal(fromLegacy(null), null);
 });
-test("快捷模式：没看翻牌的人投的钱都留在底池", () => {
-  const ring = ["SB", "BB", "UTG", "HJ", "CO", "BTN"], amt = (x: string[], paid = {}) => foldedBefore(x, paid, 1, 2, ring).reduce((t, f) => t + f.amt, 0);
-  assert.equal(amt(["BTN", "CO"]), 3); assert.equal(amt(["BTN", "BB"]), 1); assert.equal(amt(["SB", "BB"]), 0);
-  // CO open 6，BTN 3bet 20，SB 4bet 50，CO 弃牌，BTN 跟：底池 50×2 + 6 + 2
-  assert.equal(amt(["SB", "BTN"], { CO: "6" }), 8);
-  // 盲注位 3bet 到 22 后被打走：按总投入算，不再另加盲注
-  assert.deepEqual(foldedBefore(["CO", "BTN"], { BB: "22" }, 1, 2, ring), [{ pos: "SB", amt: 1 }, { pos: "BB", amt: 22 }]);
-  const folded = foldedBefore(["SB", "BTN"], { CO: "6" }, 1, 2, ring), h = mk(2, [], { startStreet: 1, startEach: 50, startDead: 8, folded, blinds: false, firstPost: 0 });
-  assert.ok(isHand(h)); assert.equal(stateAt(h).pot, 108); b(h, "2h", "7c", "9d"); a(h, "raise", 40); a(h, "fold"); assert.deepEqual(settle(h).net, [58, -50]);
+test("快捷模式：默认底池含弃掉的盲注，手改的部分归赢家", () => {
+  assert.equal(flopPot(["BTN", "CO"], 6, 1, 2), 15); assert.equal(flopPot(["BTN", "BB"], 6, 1, 2), 13); assert.equal(flopPot(["SB", "BB"], 6, 1, 2), 12);
+  const h = mk(2, [], { startStreet: 1, startEach: 50, startDead: 8, blinds: false, firstPost: 0 });
+  assert.equal(stateAt(h).pot, 108); b(h, "2h", "7c", "9d"); a(h, "raise", 40); a(h, "fold"); assert.deepEqual(settle(h).net, [58, -50]);
 });
