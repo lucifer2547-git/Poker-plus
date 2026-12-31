@@ -25,7 +25,8 @@ export type Hand = {
   blinds: boolean; // 是否自动下盲注（快捷模式和旧快捷存档为 false）
   startStreet: 0 | 1;
   startEach: number; // 从翻牌开始记时，每人翻前已投入
-  startDead: number; // 弃牌玩家留下的死钱
+  startDead: number; // 弃牌玩家留下的死钱，等于 folded 之和
+  folded?: { pos: string; amt: number }[]; // 翻前投过钱、没看到翻牌的人
   heroId: number;
   players: Player[]; // 按行动顺序排列
   firstPre: number;
@@ -285,6 +286,7 @@ export function isHand(x: any): x is Hand {
       ? Array.isArray(e.cards) && e.cards.length <= 3 && e.cards.every(card)
       : e.t === "act" && num(e.p) && ["fold", "check", "call", "raise", "allin"].includes(e.k) && (e.to === undefined || num(e.to))))
     && (x.brief === undefined || (!!x.brief && (x.brief.net === null || (Number.isFinite(x.brief.net) && Math.abs(x.brief.net) < 1e12))))
+    && (x.folded === undefined || (Array.isArray(x.folded) && x.folded.length <= 10 && x.folded.every((f: any) => f && str(f.pos, 12) && num(f.amt))))
     && (x.winners === null || (Array.isArray(x.winners) && x.winners.length <= 10 && x.winners.every((w: any) => Array.isArray(w) && w.length <= 10 && w.every(num))));
 }
 
@@ -304,3 +306,8 @@ export const newHand = (o: Partial<Hand> & Pick<Hand, "players">): Hand => ({
   v: 2, session: "", sessionId: "", playedAt: Date.now(), sb: 1, bb: 2, ante: 0, blinds: true, startStreet: 0, startEach: 0, startDead: 0,
   heroId: 0, firstPre: 0, firstPost: o.players.length === 2 ? 1 : Math.max(0, o.players.length - 2), events: [], winners: null, note: "", star: false, ...o,
 });
+/** 从翻牌开始记：inPos 是看到翻牌的人，paid 是手填的“投了多少后弃牌”。盲注位没填就按盲注算。 */
+export function foldedBefore(inPos: string[], paid: Record<string, string>, sb: number, bb: number, ring: string[]) {
+  const blind: Record<string, number> = { SB: sb, BB: bb };
+  return ring.filter((p) => !inPos.includes(p) && (p in paid || p in blind)).map((pos) => ({ pos, amt: round2(paid[pos] === undefined ? blind[pos] : +paid[pos] || 0) }));
+}

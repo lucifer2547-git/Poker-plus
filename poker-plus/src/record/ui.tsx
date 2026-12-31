@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from "react";
 import { ChevronLeft, X } from "lucide-react";
 import { RANKS, SUIT_CHAR, rankLabel, isCard, type Card } from "../../shared/cards.ts";
-import { STREETS, fmt, heroIndex, label, settle, stateAt, type Hand, type State } from "../../shared/hand.ts";
+import { STREETS, fmt, heroIndex, label, round2, settle, stateAt, type Hand, type State } from "../../shared/hand.ts";
 import { back } from "../lib/router.ts";
 
 export const money = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
@@ -87,7 +87,12 @@ export function lines(h: Hand, upto = h.events.length): Line[] {
     if (e.t === "board") out.push({ street: s.street, board: e.cards, pot: s.pot, acts: [] });
     else { const p = h.players.findIndex((x) => x.id === e.p); if (p >= 0) out[out.length - 1].acts.push({ i: i + 1, who: p === heroIndex(h) ? "我" : label(h.players[p]), hero: p === heroIndex(h), text: s.ps[p].last, k: s.ps[p].lastK ?? "" }); }
   });
-  return h.startStreet === 1 ? out.slice(1) : out;
+  if (h.startStreet === 1) {
+    // 没有逐步记翻前，就写清每个人留了多少在底池
+    const hi = heroIndex(h), acts = [...h.players.map((p, i) => ({ who: i === hi ? "我" : label(p), hero: i === hi, text: `投入 ${fmt(h.startEach)}`, k: "call" })), ...(h.folded ?? []).map((f) => ({ who: f.pos, hero: false, text: `弃掉 ${fmt(f.amt)}`, k: "dead" }))];
+    out[0] = { ...out[0], pot: round2(h.sb + h.bb), acts: acts.map((a, k) => ({ ...a, i: -1 - k })) };
+  }
+  return out;
 }
 /** 按街分列的气泡牌谱：左边对手，右边是我。连续弃牌合成一行。 */
 export function Columns({ h, upto, step, onStep, end }: { h: Hand; upto?: number; step?: number; onStep?: (i: number) => void; end?: ReactNode }) {

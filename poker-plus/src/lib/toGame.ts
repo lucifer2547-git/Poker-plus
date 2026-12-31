@@ -26,7 +26,7 @@ export function toGame(h: Hand, upto = h.events.length) {
   if (full && r.done && !h.brief) { history.push({ isDivider: true, text: "--- 结算 (Showdown / Fold) ---", cards: [] }); for (const p of r.pots.filter((x) => !x.refund)) history.push({ player: "👑", action: `${p.winners!.map((i) => names[i]).join(" & ")} 赢下底池: ${fmt(p.amount)}`, pot: end.pot, isWinLog: true }); }
   const cards = h.players[hi].cards.map(old);
   return {
-    history, potSize: end.pot, startPot: start.pot, sbAmount: h.sb, bbAmount: h.bb, playerCount: h.players.length, heroIndex: hi, heroCards: cards, communityCards: end.board.map(old).filter(Boolean),
+    history, potSize: end.pot, startPot: h.startStreet === 1 ? h.startDead : start.pot, sbAmount: h.sb, bbAmount: h.bb, playerCount: h.players.length, heroIndex: hi, heroCards: cards, communityCards: end.board.map(old).filter(Boolean),
     players: h.players.map((p, i) => ({ id: p.id, name: names[i], isHero: i === hi, folded: end.ps[i].folded, allIn: end.ps[i].allIn, totalInvested: end.ps[i].invested, stackSize: p.stack ?? 0, knownCards: i === hi || full ? p.cards.map(old) : [null, null] })),
     playerNames: Object.fromEntries(h.players.map((p, i) => [p.id, names[i]])), playerStacks: Object.fromEntries(h.players.map((p) => [p.id, p.stack ?? 0])),
   };

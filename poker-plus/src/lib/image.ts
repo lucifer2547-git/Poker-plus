@@ -25,7 +25,7 @@ export async function shareImage(h: Hand, o: { title: string; ask: number | null
   g.fillStyle = C.bg; g.fillRect(0, 0, W, 4000);
   // 标题
   let y = 116; g.fillStyle = C.text; font(58, 700); for (const l of wrap(o.title, W - P * 2).slice(0, 3)) { g.fillText(l, P, y); y += 78; }
-  font(32); g.fillStyle = C.mute; g.fillText([!h.brief && `${h.players.length} 人入座`, h.bb > 0 && `盲注 ${fmt(h.sb)}/${fmt(h.bb)}`, o.nick && `来自 ${o.nick}`].filter(Boolean).join("，"), P, y - 8); y += 34;
+  font(32); g.fillStyle = C.mute; g.fillText([!h.brief && `${h.players.length} 人${h.startStreet === 1 ? "看翻牌" : "入座"}`, h.bb > 0 && `盲注 ${fmt(h.sb)}/${fmt(h.bb)}`, o.nick && `来自 ${o.nick}`].filter(Boolean).join("，"), P, y - 8); y += 34;
   // 牌桌区：手牌最大，公共牌其次
   const vs = o.ask === null ? h.players.filter((p, i) => i !== hi && p.cards.some(isCard)).slice(0, 3) : []; const th = s.board.length ? 588 : 408; { // 金边木框加红绒
     const x = P - 24, w = W - x * 2; const gold = g.createLinearGradient(x, y, x + w, y + th); gold.addColorStop(0, "#8a6424"); gold.addColorStop(0.5, "#e0b457"); gold.addColorStop(1, "#7a5518"); g.beginPath(); g.roundRect(x, y, w, th, 56); g.fillStyle = gold; g.fill(); rr(x + 5, y + 5, w - 10, th - 10, 52, "#2b1a10"); const f = g.createRadialGradient(W / 2, y + th / 2, 60, W / 2, y + th / 2, w * 0.62); f.addColorStop(0, "#d02c2c"); f.addColorStop(1, "#8d1515"); g.beginPath(); g.roundRect(x + 20, y + 20, w - 40, th - 40, 40); g.fillStyle = f; g.fill(); }

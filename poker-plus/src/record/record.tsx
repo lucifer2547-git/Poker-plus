@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CloudOff, Delete, Keyboard, ListChecks, RefreshCw, Share2, Star, Undo2, Users, Zap } from "lucide-react";
 import { ask, DEMO } from "../lib/api.ts";
 import { isCard, type Card } from "../../shared/cards.ts";
-import { STREETS, fmt, heroIndex, label, legal, newHand, positions, postflopOrder, round2, settle, skipTo, stateAt, usedCards, type Act, type Ev, type Hand } from "../../shared/hand.ts";
+import { STREETS, fmt, heroIndex, label, legal, newHand, foldedBefore, positions, postflopOrder, round2, settle, skipTo, stateAt, usedCards, type Act, type Ev, type Hand } from "../../shared/hand.ts";
 import { parseShorthand } from "../../shared/shorthand.ts";
 import { getState, handsOf, importedOld, ls, parked, pending, save, sync, uid, useStore } from "../lib/store.ts";
 import { back, nav } from "../lib/router.ts";
@@ -91,16 +91,22 @@ export function New() {
 }
 
 export function Quick() {
-  const [f, setF] = useState(getSetup), [v, setV] = useState<string[]>([]), [err, setErr] = useState(""); const set = (p: Partial<Setup>) => setF({ ...f, ...p }); const each = f.each || String(round2(+f.bb * 3) || "");
+  const [f, setF] = useState(getSetup), [v, setV] = useState<string[]>([]), [paid, setPaid] = useState<Record<string, string>>({}), [err, setErr] = useState(""); const set = (p: Partial<Setup>) => setF({ ...f, ...p }); const each = f.each || String(round2(+f.bb * 3) || "");
+  const order = postflopOrder(RING), folded = foldedBefore(v, paid, +f.sb || 0, +f.bb || 0, order), dead = round2(folded.reduce((a, x) => a + x.amt, 0)), over = folded.find((x) => x.amt > +each), blank = Object.keys(paid).find((p) => p !== "SB" && p !== "BB" && !(+paid[p] > 0));
   const go = () => {
-    const e = badBlind(f) || (v.length < 2 ? "先点自己的位置，再点至少一个对手" : !(+each > 0) ? "填一下翻前每人投入多少，用来算底池" : ""); if (e) return setErr(e); if (!okToDrop()) return;
-    const seats = postflopOrder(RING).filter((p) => v.includes(p));
-    const hand = newHand({ ...sess("", +f.bb), sb: +f.sb, bb: +f.bb, blinds: false, startStreet: 1, startEach: +each, heroId: seats.indexOf(v[0]), firstPost: 0, players: seats.map((p, id) => ({ id, pos: p, name: "", stack: null, cards: [null, null] })) });
+    const e = badBlind(f) || (v.length < 2 ? "先点自己的位置，再点至少一个对手" : !(+each > 0) ? "填一下看翻牌的人每人投入多少" : blank ? `填一下 ${blank} 弃牌前总共投了多少，没投就取消选择` : over ? `${over.pos} 弃牌前投了 ${fmt(over.amt)}，比看翻牌的人还多，检查一下` : ""); if (e) return setErr(e); if (!okToDrop()) return;
+    const seats = order.filter((p) => v.includes(p));
+    const hand = newHand({ ...sess("", +f.bb), sb: +f.sb, bb: +f.bb, blinds: false, startStreet: 1, startEach: +each, startDead: dead, folded: folded.filter((x) => x.amt > 0), heroId: seats.indexOf(v[0]), firstPost: 0, players: seats.map((p, id) => ({ id, pos: p, name: "", stack: null, cards: [null, null] })) });
     ls.set("pp_setup", { ...f, each: "" }); ls.set("pp_draft", { id: uid(), hand, marks: [] }); nav("/play", true);
   };
+  const others = RING.filter((p) => !v.includes(p) && p !== "SB" && p !== "BB");
   return <main className="rec page has-foot"><Bar title="快捷复盘" />
-    <h2 className="h">谁看了翻牌</h2><p className="mute">先点自己，再点对手。没进池的人不用管。</p><Seats all={RING} v={v} set={setV} />
-    <div className="row3"><Blinds f={f} set={set} /><Num label="翻前每人投入" value={each} onChange={(each) => set({ each })} /></div>{v.length > 1 && +each > 0 && <p className="mute">翻牌时底池 {fmt(v.length * +each)}</p>}
+    <h2 className="h">谁看了翻牌</h2><p className="mute">先点自己，再点对手。</p><Seats all={RING} v={v} set={(x) => { setV(x); setPaid(Object.fromEntries(Object.entries(paid).filter(([p]) => !x.includes(p)))); setErr(""); }} />
+    <div className="row3"><Blinds f={f} set={set} /><Num label="看翻牌每人投入" value={each} onChange={(each) => set({ each })} /></div>
+    {v.length > 0 && <><h2 className="h">投了钱但没看翻牌 <small>比如 open 后被 3bet、4bet 打走</small></h2>
+      <div className="chips-row" role="group" aria-label="投了钱但弃牌的位置">{others.map((p) => <button key={p} className={p in paid ? "gone" : ""} aria-pressed={p in paid} onClick={() => { const n = { ...paid }; if (p in n) delete n[p]; else n[p] = ""; setPaid(n); }}>{p}</button>)}</div>
+      {folded.length > 0 && <div className="paid">{folded.map(({ pos, amt }) => <label key={pos}><b>{pos}</b><input inputMode="decimal" autoComplete="off" aria-label={`${pos} 弃牌前总共投了多少`} placeholder="总共投了" value={paid[pos] ?? String(amt)} onChange={(e) => setPaid({ ...paid, [pos]: e.target.value.replace(/[^\d.]/g, "").slice(0, 9) })} /><small>{pos in paid ? "弃牌前总共投入" : "盲注，加注过就改这里"}</small></label>)}</div>}</>}
+    {v.length > 1 && +each > 0 && <p className="potline">翻牌时底池 <b>{fmt(round2(v.length * +each + dead))}</b><small>{v.length} 人 × {fmt(+each)}{dead > 0 && ` + 弃牌的 ${fmt(dead)}`}</small></p>}
     <div className="foot">{err && <p className="err" role="alert">{err}</p>}<button className="btn pri" onClick={go}>从翻牌开始记</button></div></main>;
 }
 
