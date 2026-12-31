@@ -1,0 +1,26 @@
+# 每次推代码：真的打包 Docker 镜像，再用镜像里的程序跑一遍新用户全流程。只检查，不部署。
+name: 构建和新用户流程检查
+on:
+  push:
+    branches: [v2, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository_owner == 'lucifer2547-git' # 同步到发版仓库后不在那边运行
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 打包镜像，检查数据卷和重新部署
+        run: poker-plus/e2e/docker.sh
+      - name: 单元测试
+        working-directory: poker-plus
+        run: npm ci && npx vitest run && node --no-warnings --test server/test/*.test.ts
+      - name: 新用户全流程
+        run: |
+          pip install --quiet playwright && python -m playwright install --with-deps chromium
+          APP_DIR=/tmp/image-app python poker-plus/e2e/newuser.py
