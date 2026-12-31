@@ -89,3 +89,14 @@ test("举报三次隐藏、昵称唯一且 30 天一改、头像、注销", asyn
   const png = "data:image/png;base64,iVBORw0KGgo="; const u = (await a("PATCH", "/api/me", { avatar: png })).user; const r = await app.request(u.avatar_url); assert.equal(r.headers.get("content-type"), "image/png"); assert.equal((await a("PATCH", "/api/me", { avatar: "data:text/html;base64,AAAA" })).s, 400);
   assert.equal((await a("DELETE", "/api/me", { password: "nope" })).s, 401); assert.equal((await a("DELETE", "/api/me", { password: "password1" })).s, 200); assert.equal((await a("GET", "/api/me")).user, null);
 });
+test("分享到某条街：后续不出服务器，公布后才可见并通知参与者", async () => {
+  const app = setup(), a = client(app), g = client(app), b = client(app); await reg(a, "a@x.co"); await reg(b, "b@x.co");
+  const h: Hand = { ...hand(), players: hand().players.map((p, i) => ({ ...p, cards: i ? ["7d", "7s"] : ["Ah", "Kh"] })), events: [{ t: "act", p: 0, k: "call" }, { t: "act", p: 1, k: "check" }, { t: "board", cards: ["Kd", "7c", "2h"] }, { t: "act", p: 1, k: "check" }, { t: "act", p: 0, k: "raise", to: 4 }, { t: "act", p: 1, k: "fold" }], winners: [[0]] };
+  await a("POST", "/api/posts", { id: "post-cut1", title: "打到翻牌", hand: h, cut: 2 });
+  const see = async (c: any) => (await c("GET", "/api/posts/post-cut1")).post; let p = await see(g);
+  assert.equal(p.hand.events.length, 2); assert.equal(p.closed, true); assert.ok(!/7d|Kd|raise/.test(JSON.stringify(p.hand))); assert.ok(!/7d|Kd/.test(JSON.stringify((await g("GET", "/api/posts")).posts[0].hand))); assert.equal((await see(a)).hand.events.length, 6);
+  await b("POST", "/api/posts/post-cut1/comments", { content: "我猜会下注" }); assert.equal((await b("POST", "/api/posts/post-cut1/reveal")).s, 403); assert.equal((await a("POST", "/api/posts/post-cut1/reveal")).post.closed, false);
+  p = await see(g); assert.equal(p.hand.events.length, 6); assert.deepEqual(p.hand.players[1].cards, ["7d", "7s"]); assert.equal((await b("GET", "/api/notifications")).notifications[0].type, "reveal");
+  await a("POST", "/api/posts", { id: "post-cut1", title: "只改标题", body: "" }); assert.equal((await see(g)).closed, false);
+  await a("POST", "/api/posts", { id: "post-ask1", title: "带投票", hand: h, ask: 4, cut: 6 }); assert.equal((await g("GET", "/api/posts/post-ask1")).post.hand.events.length, 4, "有提问时停在提问点");
+});

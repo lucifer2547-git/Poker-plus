@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CloudOff, Delete, Keyboard, ListChecks, RefreshCw, Share2, Star, Undo2, Users, Zap } from "lucide-react";
+import { Check, ChevronRight, CloudOff, Delete, Folder, Keyboard, ListChecks, RefreshCw, Share2, Star, Undo2, Users, Zap } from "lucide-react";
 import { ask, DEMO } from "../lib/api.ts";
 import { isCard, type Card } from "../../shared/cards.ts";
 import { STREETS, flopPot, fmt, heroIndex, label, legal, newHand, positions, postflopOrder, round2, settle, skipTo, stateAt, usedCards, type Act, type Ev, type Hand } from "../../shared/hand.ts";
 import { parseShorthand } from "../../shared/shorthand.ts";
-import { getState, handsOf, importedOld, ls, parked, pending, save, sync, uid, useStore } from "../lib/store.ts";
+import { folderOf, getState, handsOf, importedOld, ls, parked, pending, save, sync, uid, useStore } from "../lib/store.ts";
 import { back, nav } from "../lib/router.ts";
-import { Bar, Columns, Num, Pc, Pcs, Picker, Table, money, toast, tone } from "./ui.tsx";
+import { Bar, Columns, Num, Pc, Pcs, Picker, Table, money, toast, tone, when } from "./ui.tsx";
 
 // preset：开局前就录好的公共牌，走到那条街时自动翻出来
 export type Draft = { id: string; hand: Hand; marks: number[]; preset?: (Card | null)[] };
@@ -25,35 +25,41 @@ export function SyncChip() {
   return <span className="sync"><Check aria-hidden />已同步</span>;
 }
 
-export function HandRow({ id, h, onPick }: { id: string; h: Hand; onPick?: () => void }) {
+const star = (id: string, h: Hand) => save("hand", { ...h, star: !h.star }, id).catch(() => toast("没存下来：本机空间不足"));
+/** 一手牌。picked 有值时是多选状态，点整行就是勾选。 */
+export function HandRow({ id, h, onPick, picked, showFolder }: { id: string; h: Hand; onPick?: () => void; picked?: boolean; showFolder?: boolean }) {
   const r = useMemo(() => settle(h), [h]), hi = heroIndex(h), s = useMemo(() => stateAt(h), [h]), me = h.players[hi], net = r.net[hi];
-  return <a className={`hrow ${tone(net)}`} href={`/h/${id}`} onClick={(e) => { e.preventDefault(); onPick ? onPick() : nav(`/h/${id}`); }}>
-    <Pcs cs={me?.cards ?? [null, null]} size="s" />
-    <span className="hrow-m"><span className="hrow-t">{me?.pos || "未记位置"}{h.brief && <em>极速</em>}{h.star && <Star aria-label="已收藏" />}{!s.board.length && !h.brief && <small>{STREETS[s.street]}结束</small>}</span>{s.board.length > 0 && <Pcs cs={s.board} size="xs" />}{h.note && <small className="one">{h.note}</small>}</span>
-    <b className={`net ${tone(net)}`}>{r.done ? money(net!) : "未记"}</b>
-  </a>;
+  const info = [when(h.playedAt), showFolder && folderOf(h), h.brief ? "极速记" : !s.board.length && `${STREETS[s.street]}结束`].filter(Boolean).join("，");
+  return <div className={`hrow ${picked ? "picked" : ""}`}>
+    <a href={`/h/${id}`} aria-pressed={picked} role={picked === undefined ? undefined : "button"} onClick={(e) => { e.preventDefault(); onPick ? onPick() : nav(`/h/${id}`); }}>
+      {picked !== undefined && <i className="tick" aria-hidden>{picked && <Check />}</i>}
+      <Pcs cs={me?.cards ?? [null, null]} size="s" />
+      <span className="hrow-m"><span className="hrow-t">{me?.pos || "未记位置"}{s.board.length > 0 && <Pcs cs={s.board} size="xs" />}</span><small className="one">{h.note || info}</small></span>
+      <b className={`net ${tone(net)}`}>{r.done ? money(net!) : "未记"}</b>
+    </a>
+    {!onPick && <button className="star" aria-label={h.star ? "取消收藏" : "收藏"} aria-pressed={h.star} onClick={() => star(id, h)}><Star fill={h.star ? "currentColor" : "none"} /></button>}
+  </div>;
 }
 
 const MODES = [
-  { to: "/flash", t: "极速记", d: "10 秒，只记牌和输赢", I: Zap }, { to: "/new", t: "全量复盘", d: "从翻前一步步记", I: ListChecks },
-  { to: "/quick", t: "快捷复盘", d: "从看到翻牌的人开始", I: Users }, { to: "/text", t: "专业简记", d: "打字或语音，自动识别", I: Keyboard },
+  { to: "/flash", t: "极速记", d: "10 秒记完", I: Zap }, { to: "/new", t: "全量复盘", d: "每一步都记", I: ListChecks },
+  { to: "/quick", t: "快捷复盘", d: "从翻牌开始", I: Users }, { to: "/text", t: "专业简记", d: "打字或语音", I: Keyboard },
 ];
+const RECENT = 8;
 export function Home() {
-  const s = useStore(), hands = handsOf(s), [star, setStar] = useState(false), [shown, setShown] = useState(60), d = getDraft(), park = parked(s);
+  const s = useStore(), hands = handsOf(s), d = getDraft(), park = parked(s), stars = hands.filter((r) => r.data.star).length, folders = new Set(hands.map((r) => folderOf(r.data)).filter(Boolean)).size, [, bump] = useState(0), into = currentFolder();
   useEffect(() => { if (importedOld && !ls.get("pp_old_told", false)) { ls.set("pp_old_told", true); toast(`已导入旧版的 ${importedOld} 条记录`); } }, [s.ready]);
-  const groups: { key: string; name: string; at: number; items: typeof hands }[] = [];
-  for (const r of (star ? hands.filter((r) => r.data.star) : hands).slice(0, shown)) { const h = r.data as Hand; let g = groups.find((x) => x.key === h.sessionId); if (!g) groups.push((g = { key: h.sessionId, name: h.session, at: h.playedAt, items: [] })); g.items.push(r); }
+  const link = (to: string) => ({ href: to, onClick: (e: React.MouseEvent) => { e.preventDefault(); nav(to); } });
   return <main className="rec page">
     <div className="brand"><h1 className="logo" translate="no">POKER+</h1><SyncChip /></div>
-    {d && <button className="resume" onClick={() => nav("/play")}><Pcs cs={d.hand.players[heroIndex(d.hand)].cards} size="s" /><span><b>有一手没记完</b><small>{d.hand.session}，停在{STREETS[stateAt(d.hand).street]}</small></span><em>继续</em></button>}
-    <div className="modes">{MODES.map(({ to, t, d, I }, i) => <a key={to} href={to} className={i ? "" : "hot"} onClick={(e) => { e.preventDefault(); nav(to); }}><I aria-hidden /><b>{t}</b><small>{d}</small></a>)}</div>
+    {d && <button className="resume" onClick={() => nav("/play")}><Pcs cs={d.hand.players[heroIndex(d.hand)].cards} size="s" /><span><b>有一手没记完</b><small>停在{STREETS[stateAt(d.hand).street]}，接着记</small></span><ChevronRight /></button>}
+    <div className="modes">{MODES.map(({ to, t, d, I }, i) => <a key={to} {...link(to)} className={`m${i}`}><i><I aria-hidden /></i><b>{t}</b><small>{d}</small></a>)}</div>
+    {into && <p className="into">新记的牌会放进“{into}”<button className="link" onClick={() => { ls.set("pp_folder", null); bump((n) => n + 1); }}>取消</button></p>}
     {park > 0 && <button className="notice" onClick={() => nav("/login")}>本机还有 {park} 手牌属于已退出的账号，登录后就会显示。</button>}
-    <div className="list-h"><h2>存档记录 <span>{hands.length}</span></h2>{hands.length > 0 && <button className="star" aria-pressed={star} onClick={() => setStar(!star)}><Star aria-hidden fill={star ? "currentColor" : "none"} />收藏</button>}</div>
+    <div className="lib"><a {...link("/folders")}><Folder aria-hidden /><span><b>文件夹</b><small>{folders > 0 ? `${folders} 个，共 ${hands.length} 手` : `${hands.length} 手牌`}</small></span><ChevronRight aria-hidden /></a><a {...link("/folder/star")}><Star aria-hidden fill="currentColor" className="gold" /><span><b>收藏</b><small>{stars} 手</small></span><ChevronRight aria-hidden /></a></div>
+    <div className="list-h"><h2>最近</h2>{hands.length > RECENT && <a className="link" {...link("/folders")}>全部 {hands.length} 手</a>}</div>
     {s.ready && !hands.length && <p className="mute pad">还没有牌谱。刚打完一手有意思的牌，用“极速记”先存下来，回头再补细节。</p>}
-    {star && hands.length > 0 && !groups.length && <p className="mute pad">还没有收藏。打开一手牌，点右上角的星标。</p>}
-    {groups.map((g) => { const net = round2(g.items.reduce((a, r) => a + (settle(r.data).net[heroIndex(r.data)] ?? 0), 0));
-      return <section className="sess" key={g.key}><div className="sess-h"><h3>{g.name || "未命名牌局"}</h3><span>{g.items.length} 手</span><b className={tone(net)}>{money(net)}</b></div>{g.items.map((r) => <HandRow key={r.id} id={r.id} h={r.data} />)}</section>; })}
-    {!star && hands.length > shown && <button className="btn" onClick={() => setShown(shown + 60)}>再看 60 手</button>}
+    <div className="rows">{hands.slice(0, RECENT).map((r) => <HandRow key={r.id} id={r.id} h={r.data} showFolder />)}</div>
   </main>;
 }
 
@@ -61,8 +67,10 @@ export function Home() {
 type Setup = { n: number; sb: string; bb: string; ante: string; stack: string; hero: number; each: string };
 export const getSetup = (): Setup => ({ n: 6, sb: "1", bb: "2", ante: "", stack: "", hero: 3, each: "", ...ls.get<Partial<Setup>>("pp_setup", {}) });
 const today = () => new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", weekday: "short" }).format(Date.now()) + "牌局";
+/** 从某个文件夹里点“记一手”后，18 小时内新记的牌都放进去 */
+export const currentFolder = () => { const f = ls.get<{ name: string; at: number } | null>("pp_folder", null); return f && Date.now() - f.at < 18 * 36e5 ? f.name : ""; };
 /** 同一晚、同名同盲注的牌归到同一场 */
-function sess(name: string, bb: number) { const session = name.trim().slice(0, 40) || today(); const a = handsOf(getState()).find((r) => r.data.session === session && r.data.bb === bb && Date.now() - r.data.playedAt < 18 * 36e5); return { session, sessionId: (a?.data.sessionId as string) ?? uid() }; }
+function sess(name: string, bb: number) { const session = name.trim().slice(0, 40) || currentFolder() || today(); const a = handsOf(getState()).find((r) => r.data.session === session && r.data.bb === bb && Date.now() - r.data.playedAt < 18 * 36e5); return { session, sessionId: (a?.data.sessionId as string) ?? uid() }; }
 const Blinds = ({ f, set }: { f: Setup; set: (p: Partial<Setup>) => void }) => <><Num label="小盲" value={f.sb} onChange={(sb) => set({ sb })} /><Num label="大盲" value={f.bb} onChange={(bb) => set({ bb })} /></>;
 const badBlind = (f: Setup) => (!(+f.bb > 0) || +f.sb > +f.bb ? "大盲要大于 0，且不小于小盲" : "");
 
@@ -85,7 +93,7 @@ export function New() {
     <h2 className="h">我坐哪</h2><div className="chips-row" role="group" aria-label="我的位置">{pos.map((p, i) => <button key={p} className={i === hi ? "me" : ""} aria-pressed={i === hi} onClick={() => set({ hero: i })}>{p}</button>)}</div>
     <div className="row3"><Blinds f={f} set={set} /><Num label="每人筹码" value={f.stack} placeholder="不记" onChange={(stack) => set({ stack })} /></div>
     <p className="mute">手牌和公共牌进桌后再录，都可以不录。记了筹码才能自动算全下和边池。</p>
-    <details className="more"><summary>更多：牌局名、前注、牌友名字</summary><div className="row2"><label className="field"><span>牌局名</span><input value={name} maxLength={40} autoComplete="off" placeholder={today()} onChange={(e) => setName(e.target.value)} /></label><Num label="前注" value={f.ante} placeholder="没有" onChange={(ante) => set({ ante })} /></div>
+    <details className="more"><summary>更多：文件夹、前注、牌友名字</summary><div className="row2"><label className="field"><span>放进文件夹</span><input value={name} maxLength={40} autoComplete="off" placeholder={currentFolder() || today()} onChange={(e) => setName(e.target.value)} /></label><Num label="前注" value={f.ante} placeholder="没有" onChange={(ante) => set({ ante })} /></div>
       {pos.map((p, i) => <div className="who" key={p}><b>{p}</b><input aria-label={`${p} 的名字`} placeholder={i === hi ? "我" : "名字"} maxLength={12} autoComplete="off" value={who[p]?.name ?? ""} onChange={(e) => setWho({ ...who, [p]: { stack: who[p]?.stack ?? "", name: e.target.value } })} /><input aria-label={`${p} 的筹码`} placeholder={f.stack || "筹码"} inputMode="decimal" autoComplete="off" value={who[p]?.stack ?? ""} onChange={(e) => setWho({ ...who, [p]: { name: who[p]?.name ?? "", stack: e.target.value.replace(/[^\d.]/g, "") } })} /></div>)}</details>
     <div className="foot">{err && <p className="err" role="alert">{err}</p>}<button className="btn pri" onClick={go}>进桌</button></div></main>;
 }
@@ -134,7 +142,7 @@ export function Flash() {
     {v.slice(1).map((p) => <div className="vs-row" key={p}><b>{p}</b><div className="pcs">{(vc[p] ?? [null, null]).map((c, i) => slot(p, i, c, "s", p))}</div><small>对手的牌，看到了再录</small></div>)}
     <label className="field"><span>一句话</span><textarea rows={2} maxLength={500} value={note} placeholder="他河牌突然全下，我想了两分钟…" onFocus={() => setAt(null)} onChange={(e) => setNote(e.target.value)} /></label>
     {at ? <div className="dock"><Picker key={at.t + at.i} need={1} title={name} used={used} onDone={(c) => put(c[0])} onSkip={() => setAt(null)} skipText="先不录" /></div>
-      : <div className="foot"><div className="two"><button className="btn" onClick={() => store("view")}>保存</button><button className="btn hot" onClick={() => store("share")}><Share2 aria-hidden />保存并分享</button></div></div>}
+      : <div className="foot"><div className="two"><button className="btn" onClick={() => store("view")}>保存</button><button className="btn pri" onClick={() => store("share")}><Share2 aria-hidden />保存并分享</button></div></div>}
   </main>;
 }
 
@@ -150,7 +158,7 @@ export function Text() {
     {!t && <><button className="btn" onClick={() => setT(EX)}>填入示例看看</button><div className="help"><p><b>先写位置：</b>我BTN，再写牌 AhKh（h 红桃，s 黑桃，d 方块，c 梅花）。</p><p><b>行动：</b>加注6、下20、跟、过、弃、全下。英文 r6 b20 c x f 也行，6bb 会按大盲换算。</p><p><b>没提到的人</b>自动弃牌或过牌。对手的牌写成“CO 7d7s”，不知道就不写。</p></div></>}
     {t && p.error && <p className="err" role="alert">{p.error}</p>}{p.bad.length > 0 && <p className="mute">没看懂，已跳过：{p.bad.join("、")}</p>}
     {h && <><div className="tx-h"><Pcs cs={h.players[heroIndex(h)].cards} size="m" /><span>{h.players[heroIndex(h)].pos}，{h.players.length} 人，盲注 {fmt(h.sb)}/{fmt(h.bb)}</span>{r!.done && <b className={`net ${tone(r!.net[heroIndex(h)])}`}>{money(r!.net[heroIndex(h)]!)}</b>}</div><Columns h={h} /></>}
-    <div className="foot"><div className="two"><button className="btn" disabled={!h} onClick={table}>到牌桌接着记</button><button className="btn hot" disabled={!h} onClick={() => store(true)}><Share2 aria-hidden />保存并分享</button></div>{h && <button className="link c" onClick={() => store(false)}>只保存</button>}</div></main>;
+    <div className="foot"><div className="two"><button className="btn" disabled={!h} onClick={table}>到牌桌接着记</button><button className="btn pri" disabled={!h} onClick={() => store(true)}><Share2 aria-hidden />保存并分享</button></div>{h && <button className="link c" onClick={() => store(false)}>只保存</button>}</div></main>;
 }
 
 // ---- 牌桌 ----
@@ -219,5 +227,5 @@ function End({ h, onWin, onCards, onSave }: { h: Hand; onWin: (w: number[][]) =>
   return <div className="end">{alive.length > 1 ? <><div className="show">{alive.map((i) => <button key={i} onClick={() => onCards(i)} aria-label={`录入${nm(i)}的手牌`}><span>{nm(i)}</span><Pcs cs={h.players[i].cards} size="s" /><small>{r.names[i] ?? "选填"}</small></button>)}</div>
       {open.map(({ p, k }) => <div className="who-won" key={k}><span>{open.length > 1 ? (k ? `边池 ${fmt(p.amount)}` : `主池 ${fmt(p.amount)}`) : `底池 ${fmt(p.amount)}`}，谁赢了</span><div className="chips-row">{p.eligible.map((i) => <button key={i} className={p.winners?.includes(i) ? "me" : ""} aria-pressed={!!p.winners?.includes(i)} onClick={() => toggle(k, i)}>{nm(i)}</button>)}</div></div>)}</> : <p className="end-t">{nm(alive[0])}收下底池 {fmt(s.pot)}</p>}
     {r.done && <p className="end-n">这手我 <b className={tone(r.net[hi])}>{money(r.net[hi]!)}</b></p>}
-    <button className="btn hot" onClick={() => onSave("share")}><Share2 aria-hidden />保存并分享</button><div className="two"><button className="btn" onClick={() => onSave("view")}>只保存</button><button className="btn" onClick={() => onSave("next")}>保存，下一手</button></div></div>;
+    <button className="btn pri" onClick={() => onSave("share")}><Share2 aria-hidden />保存并分享</button><div className="two"><button className="btn" onClick={() => onSave("view")}>只保存</button><button className="btn" onClick={() => onSave("next")}>保存，下一手</button></div></div>;
 }

@@ -33,7 +33,7 @@ export default function FeedbackPage({ onBack }) {
     return (
       <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center px-6 text-center">
         <CheckCircle2 size={56} className="text-green-400 mb-4" />
-        <h2 className="text-white text-2xl font-black mb-2">感谢你的反馈</h2>
+        <h2 className="text-ink text-2xl font-bold mb-2">感谢你的反馈</h2>
         <p className="text-gray-400 text-sm leading-relaxed mb-8">
           我们会认真阅读每一条反馈，持续改进 Poker+。
         </p>
@@ -51,9 +51,9 @@ export default function FeedbackPage({ onBack }) {
     <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
       <div className="flex items-center gap-3 px-3 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform">
-          <ArrowLeft size={20} color="#9CA3AF" />
+          <ArrowLeft size={20} color="#222226" />
         </button>
-        <h1 className="text-white text-lg font-bold">意见反馈</h1>
+        <h1 className="text-ink text-lg font-bold">意见反馈</h1>
       </div>
 
       <div className="px-4 flex flex-col gap-4">
@@ -86,7 +86,7 @@ export default function FeedbackPage({ onBack }) {
             maxLength={500}
             rows={6}
             placeholder="请详细描述你遇到的问题或建议..."
-            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm resize-none focus:outline-none focus:border-blue-500 placeholder-gray-600"
+            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-ink text-sm resize-none focus:outline-none focus:border-blue-500 placeholder-gray-600"
           />
           <p className="text-gray-600 text-xs text-right mt-1">{content.length} / 500</p>
         </div>

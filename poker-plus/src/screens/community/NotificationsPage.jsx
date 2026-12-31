@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Heart, MessageCircle, MessageSquare, CheckCheck } from 'lucide-react';
+import { ArrowLeft, Heart, MessageCircle, MessageSquare, CheckCheck, Eye } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import UserAvatar from '../../components/community/UserAvatar';
 
@@ -19,6 +19,7 @@ const TYPE_ICON = {
   like_post:    <Heart size={14} className="text-red-400" fill="currentColor" />,
   like_comment: <Heart size={14} className="text-red-400" fill="currentColor" />,
   comment:      <MessageCircle size={14} className="text-blue-400" />,
+  reveal:       <Eye size={14} className="text-brand" />,
   reply:        <MessageSquare size={14} className="text-emerald-400" />,
 };
 
@@ -33,9 +34,9 @@ export default function NotificationsPage({ onBack, onNavigate }) {
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"
         >
-          <ArrowLeft size={20} color="#9CA3AF" />
+          <ArrowLeft size={20} color="#222226" />
         </button>
-        <h1 className="text-white text-lg font-bold">通知</h1>
+        <h1 className="text-ink text-lg font-bold">通知</h1>
         {unreadCount > 0 ? (
           <button
             onClick={markAllRead}
@@ -78,7 +79,7 @@ export default function NotificationsPage({ onBack, onNavigate }) {
 
               {/* Content */}
               <div className="flex-1 min-w-0">
-                <p className="text-white text-sm leading-snug">
+                <p className="text-ink text-sm leading-snug">
                   <span className="font-bold">{n.actor?.nickname}</span>
                   {' '}
                   <span className="text-gray-300">{n.message}</span>

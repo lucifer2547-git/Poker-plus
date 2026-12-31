@@ -47,7 +47,7 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
     return (
       <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center px-6 text-center">
         <CheckCircle2 size={56} className="text-green-400 mb-4" />
-        <h2 className="text-white text-2xl font-black mb-2">验证邮件已发送</h2>
+        <h2 className="text-ink text-2xl font-bold mb-2">验证邮件已发送</h2>
         <p className="text-gray-400 text-sm leading-relaxed mb-8">
           请前往邮箱点击验证链接，完成注册后即可登录。
         </p>
@@ -62,10 +62,10 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
   return (
     <div className="flex flex-col min-h-screen bg-felt-700 px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-8">
       <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 mb-8 active:scale-95 transition-transform">
-        <ArrowLeft size={18} color="white" />
+        <ArrowLeft size={18} color="#222226" />
       </button>
 
-      <h1 className="text-white text-3xl font-black mb-1">创建账号</h1>
+      <h1 className="text-ink text-3xl font-bold mb-1">创建账号</h1>
       <p className="text-gray-400 text-sm mb-8">加入 Poker+ 社区</p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -75,7 +75,7 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
           <input
             value={nickname} onChange={e => setNickname(e.target.value)}
             placeholder="昵称（可修改）" maxLength={20}
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-11 pr-4 py-3.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
+            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-11 pr-4 py-3.5 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
           />
         </div>
         <button type="button" onClick={() => setNickname(randomNickname())}
@@ -89,7 +89,7 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
           <input
             type="email" value={email} onChange={e => setEmail(e.target.value)}
             placeholder="邮箱地址"
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-11 pr-4 py-3.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
+            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-11 pr-4 py-3.5 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
           />
         </div>
 
@@ -98,7 +98,7 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
           <input
             type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
             placeholder="密码（至少 8 位，含字母+数字）"
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-4 pr-11 py-3.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
+            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-4 pr-11 py-3.5 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
           />
           <button type="button" onClick={() => setShowPw(v => !v)}
             className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
@@ -109,8 +109,8 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
         {error && <p className="text-red-400 text-xs px-1">{error}</p>}
 
         <button type="submit" disabled={loading}
-          className={`w-full py-3.5 rounded-2xl font-black text-sm mt-2 transition-all active:scale-95 ${
-            loading ? 'bg-gray-800 text-gray-600' : 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
+          className={`w-full py-3.5 rounded-2xl font-bold text-sm mt-2 transition-all active:scale-95 ${
+            loading ? 'bg-gray-800 text-gray-600' : 'bg-blue-600 text-white '
           }`}>
           {loading ? '注册中…' : '注册'}
         </button>

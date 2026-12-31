@@ -19,7 +19,7 @@ function CustomTooltip({ active, payload }) {
   return (
     <div className="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-xs shadow-lg">
       <div className="text-gray-400 mb-1">{d.date} · {d.blind}</div>
-      <div style={{ color }} className="font-black text-sm">
+      <div style={{ color }} className="font-bold text-sm">
         {profit >= 0 ? '+' : ''}{profit}
       </div>
     </div>

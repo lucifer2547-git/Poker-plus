@@ -17,6 +17,7 @@ export function usePost(postId) {
   return {
     post: data?.post ?? null, comments: data ? thread(data.comments) : [], vote: data?.vote ?? { mine: null, counts: {} }, loading, error, refresh: load,
     castVote: async (choice) => { const r = await api('POST', `/posts/${postId}/vote`, { choice }); setData(d => ({ ...d, vote: r.vote })); },
+    reveal: async () => { const r = await api('POST', `/posts/${postId}/reveal`); setData(d => ({ ...d, post: r.post })); },
     addComment: async (content, replyTo) => { await api('POST', `/posts/${postId}/comments`, { content, reply_to: replyTo }); await load(); },
     deleteComment: async (id) => { await api('DELETE', `/comments/${id}`); await load(); },
     deletePost: () => api('DELETE', `/posts/${postId}`),

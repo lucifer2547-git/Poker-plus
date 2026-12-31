@@ -1,221 +1,76 @@
 import React, { useState } from 'react';
-import { ArrowLeft, MoreHorizontal, Loader2, Tag, MessageCircle, Pencil, Trash2, Flag } from 'lucide-react';
+import { ArrowLeft, Flag, Link2, Loader2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { usePost } from '../../hooks/usePost';
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from '../../components/community/UserAvatar';
-import LikeButton from '../../components/community/LikeButton';
 import CommentThread from '../../components/community/CommentThread';
 import CommentInput from '../../components/community/CommentInput';
 import AuthModal from '../../components/community/AuthModal';
 import ReportModal from '../../components/community/ReportModal';
 import { PostHand } from '../../record/hand.tsx';
-import { ask } from '../../lib/api.ts';
-import { toast, when } from '../../record/ui.tsx';
+import { Sheet, toast, when } from '../../record/ui.tsx';
+import { ask, DEMO } from '../../lib/api.ts';
 
 export default function PostDetail({ postId, onBack, onNavigate }) {
   const { user, isLoggedIn } = useAuth();
-  const { post, comments, vote, castVote, loading, error, addComment, deleteComment, deletePost } = usePost(postId);
-  const [replyTo, setReplyTo]       = useState(null); // { id, nickname }
-  const [showAuth, setShowAuth]     = useState(false);
-  const [showReport, setShowReport] = useState(false);
-  const [showMenu, setShowMenu]     = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [deleting, setDeleting]     = useState(false);
+  const { post, comments, vote, castVote, reveal, loading, error, addComment, deleteComment, deletePost } = usePost(postId);
+  const [replyTo, setReplyTo] = useState(null);
+  const [open, setOpen] = useState(''); // '' | menu | auth | report
+  const [busy, setBusy] = useState(false);
+  const needAuth = () => setOpen('auth');
 
-  const isOwner = user && post && user.id === post.user_id, canDelete = !!post?.can_delete;
-
-  const handleComment = async (content) => {
-    if (!isLoggedIn) { setShowAuth(true); return; }
-    setSubmitting(true);
-    try {
-      await addComment(content, replyTo?.id || null);
-      setReplyTo(null);
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      setSubmitting(false);
-    }
+  const comment = async (text) => {
+    if (!isLoggedIn) { needAuth(); return false; }
+    setBusy(true); try { await addComment(text, replyTo?.id || null); setReplyTo(null); return true; } catch (e) { toast(e.message); return false; } finally { setBusy(false); }
   };
-
-  const handleNeedAuth = () => setShowAuth(true);
-
-  const handleDelete = async () => {
-    if (!ask('确认删除这篇帖子？评论和投票会一起删除，自己的牌谱不受影响。')) return;
-    setDeleting(true);
-    try {
-      await deletePost();
-      toast('帖子已删除');
-      onBack();
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      setDeleting(false);
-    }
+  const remove = async () => {
+    setOpen(''); if (!ask('删除这篇帖子？评论和投票会一起删除，自己的牌谱不受影响。')) return;
+    try { await deletePost(); toast('帖子已删除'); onBack(); } catch (e) { toast(e.message); }
   };
+  const copy = async () => { setOpen(''); try { await navigator.clipboard.writeText(location.href); toast('链接已复制'); } catch { toast('复制失败，请从地址栏复制'); } };
 
-  if (loading) {
-    return (
-      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center">
-        <Loader2 size={28} className="text-gray-600 animate-spin" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center">
-        <p className="text-gray-300 text-sm">{error}</p>
-        <button onClick={onBack} className="text-blue-400 text-sm mt-4">返回</button>
-      </div>
-    );
-  }
-
-  if (!post) {
-    return (
-      <div className="flex flex-col min-h-screen bg-felt-700 items-center justify-center">
-        <p className="text-gray-500">帖子不存在或已被删除</p>
-        <button onClick={onBack} className="text-blue-400 text-sm mt-4">返回</button>
-      </div>
-    );
-  }
-
+  if (loading || error || !post) return (
+    <div className="flex flex-col min-h-screen items-center justify-center gap-4">
+      {loading ? <Loader2 size={28} className="text-gray-600 animate-spin" /> : <><p className="text-gray-400 text-sm">{error || '帖子不存在或已被删除'}</p><button onClick={onBack} className="text-brand text-sm font-bold p-2">返回</button></>}
+    </div>
+  );
+  const own = user?.id === post.user_id, total = comments.reduce((n, c) => n + 1 + c.replies.length, 0);
+  const text = (
+    <div className="px-4 pt-4">
+        <h1 className="text-[19px] font-bold leading-snug mb-2" style={{ textWrap: 'pretty' }}>{post.title}</h1>
+        {post.body && <p className="text-[16px] leading-relaxed whitespace-pre-wrap break-words">{post.body}</p>}
+        {post.tags?.length > 0 && <p className="mt-2 text-tag text-[15px]">{post.tags.map(t => `#${t}`).join('　')}</p>}
+        <p className="text-gray-500 text-[13px] mt-3">{when(post.created)}{!post.listed && '，仅链接可见'}</p>
+    </div>
+  );
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700" style={{ paddingBottom: 'calc(90px + env(safe-area-inset-bottom))' }}>
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-3">
-        <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform">
-          <ArrowLeft size={18} color="white" />
+    <div className="flex flex-col min-h-screen bg-white" style={{ paddingBottom: 'calc(84px + env(safe-area-inset-bottom))' }}>
+      <header className="sticky top-0 z-20 bg-white flex items-center h-[54px] pr-1.5" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <button aria-label="返回" onClick={onBack} className="w-11 h-11 flex items-center justify-center"><ArrowLeft size={23} /></button>
+        <button className="flex items-center gap-2.5 flex-1 min-w-0" onClick={() => onNavigate({ screen: 'userProfile', params: { userId: post.user_id } })}>
+          <UserAvatar nickname={post.profile?.nickname} avatarUrl={post.profile?.avatar_url} size={34} /><span className="font-semibold text-[15px] truncate">{post.profile?.nickname}</span>
         </button>
-        <span className={`text-xs font-bold px-3 py-1 rounded-full ${
-          post.type === 'replay' ? 'bg-blue-900 text-blue-300' : 'bg-emerald-900 text-emerald-300'
-        }`}>
-          {post.type === 'replay' ? '复盘' : '讨论'}
-        </span>
-        <button onClick={() => setShowMenu(true)} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform">
-          <MoreHorizontal size={18} color="#9CA3AF" />
-        </button>
-      </div>
+        <button aria-label="更多" onClick={() => setOpen('menu')} className="w-11 h-11 flex items-center justify-center"><MoreHorizontal size={23} /></button>
+      </header>
+
+      {post.hand ? <PostHand post={post} vote={vote} castVote={castVote} reveal={reveal}>{text}</PostHand> : text}
 
       <div className="px-4">
-        {/* 作者 */}
-        <div
-          className="flex items-center gap-3 mb-4 cursor-pointer"
-          onClick={() => onNavigate({ screen: 'userProfile', params: { userId: post.user_id } })}
-        >
-          <UserAvatar nickname={post.profile?.nickname} avatarUrl={post.profile?.avatar_url} size={40} />
-          <div>
-            <p className="text-white font-bold text-sm">{post.profile?.nickname}</p>
-            <p className="text-gray-500 text-xs">{when(post.created)}</p>
-          </div>
-        </div>
-
-        {/* 标题 */}
-        <h1 className="text-white text-xl font-black leading-snug mb-3">{post.title}</h1>
-
-        {/* 正文 */}
-        {post.body && (
-          <p className="text-gray-300 text-sm leading-relaxed mb-4 whitespace-pre-wrap">{post.body}</p>
-        )}
-
-        {/* 牌谱：停在提问点，投票后再看后续 */}
-        {post.hand && <PostHand post={post} vote={vote} castVote={castVote} />}
-
-        {/* 标签 */}
-        {post.tags?.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-4">
-            {post.tags.map(tag => (
-              <span key={tag} className="flex items-center gap-1 text-xs text-gray-400 bg-gray-800 px-3 py-1 rounded-full">
-                <Tag size={10} />{tag}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* 操作栏 */}
-        <div className="flex items-center gap-5 py-4 border-t border-b border-gray-800 mb-4">
-          <LikeButton targetType="post" targetId={post.id} initialCount={post.like_count} initialLiked={post.liked} onNeedAuth={handleNeedAuth} />
-          <span className="flex items-center gap-1.5 text-gray-500 text-sm">
-            <MessageCircle size={15} />
-            {post.comment_count} 条评论
-          </span>
-        </div>
-
-        {/* 评论列表 */}
-        <h2 className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">
-          全部评论 ({comments.length})
-        </h2>
-        {comments.length === 0 ? (
-          <p className="text-gray-600 text-sm text-center py-8">暂无评论，来发表第一条吧</p>
-        ) : (
-          comments.map(comment => (
-            <CommentThread
-              key={comment.id}
-              comment={comment}
-              onReply={(target) => setReplyTo(target)}
-              onDelete={(id) => deleteComment(id).catch(e => toast(e.message))}
-              onNeedAuth={handleNeedAuth}
-            />
-          ))
-        )}
+        <div className="h-px bg-gray-700 my-4" />
+        <h2 className="text-[14px] text-gray-400 mb-1">{total ? `共 ${total} 条评论` : '评论'}</h2>
+        {!total ? <p className="text-gray-500 text-sm text-center py-10">还没有人评论，说说你会怎么打</p>
+          : comments.map(c => <CommentThread key={c.id} comment={c} onReply={setReplyTo} onDelete={(id) => deleteComment(id).catch(e => toast(e.message))} onNeedAuth={needAuth} />)}
       </div>
 
-      {/* 固定评论输入框 */}
-      <CommentInput
-        onSubmit={handleComment}
-        replyTo={replyTo}
-        onCancelReply={() => setReplyTo(null)}
-        disabled={submitting}
-      />
-
-      <AuthModal open={showAuth} onClose={() => setShowAuth(false)} onNavigate={onNavigate} />
-      <ReportModal open={showReport} onClose={() => setShowReport(false)} targetType="post" targetId={post.id} />
-
-      {/* Action Sheet */}
-      {showMenu && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end" onClick={() => setShowMenu(false)}>
-          <div className="absolute inset-0 bg-black/60" />
-          <div className="relative bg-gray-800 rounded-t-3xl px-4 pt-4 pb-10" onClick={e => e.stopPropagation()}>
-            <div className="w-10 h-1 bg-gray-600 rounded-full mx-auto mb-5" />
-            {isOwner && (
-              <>
-                <button
-                  onClick={() => { setShowMenu(false); onNavigate({ screen: 'editPost', params: { post } }); }}
-                  className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl text-white font-bold active:bg-gray-700 transition-colors"
-                >
-                  <Pencil size={18} className="text-blue-400" />
-                  编辑帖子
-                </button>
-              </>
-            )}
-            {canDelete && (
-              <>
-                <button
-                  onClick={() => { setShowMenu(false); handleDelete(); }}
-                  disabled={deleting}
-                  className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl text-rose-400 font-bold active:bg-gray-700 transition-colors"
-                >
-                  <Trash2 size={18} />
-                  {deleting ? '删除中…' : '删除帖子'}
-                </button>
-                <div className="border-t border-gray-700 my-2" />
-              </>
-            )}
-            <button
-              onClick={() => { setShowMenu(false); isLoggedIn ? setShowReport(true) : setShowAuth(true); }}
-              className="flex items-center gap-3 w-full px-4 py-3.5 rounded-2xl text-gray-400 font-bold active:bg-gray-700 transition-colors"
-            >
-              <Flag size={18} />
-              举报帖子
-            </button>
-            <button
-              onClick={() => setShowMenu(false)}
-              className="w-full mt-2 py-3.5 rounded-2xl bg-gray-700 text-gray-300 font-bold active:bg-gray-600 transition-colors"
-            >
-              取消
-            </button>
-          </div>
-        </div>
-      )}
+      <CommentInput post={post} count={total} onSubmit={comment} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={busy} onNeedAuth={needAuth} />
+      <AuthModal open={open === 'auth'} onClose={() => setOpen('')} onNavigate={onNavigate} />
+      <ReportModal open={open === 'report'} onClose={() => setOpen('')} targetType="post" targetId={post.id} />
+      {open === 'menu' && <Sheet title="更多" onClose={() => setOpen('')}><div className="menu">
+        {!DEMO && <button onClick={copy}><Link2 />复制链接</button>}
+        {own && <button onClick={() => { setOpen(''); onNavigate({ screen: 'editPost', params: { post } }); }}><Pencil />编辑文字</button>}
+        {post.can_delete && <button className="text-brand" onClick={remove}><Trash2 />删除帖子</button>}
+        {!own && <button onClick={() => setOpen(isLoggedIn ? 'report' : 'auth')}><Flag />举报</button>}
+      </div></Sheet>}
     </div>
   );
 }

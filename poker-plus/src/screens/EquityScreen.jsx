@@ -7,10 +7,10 @@ import PokerCardMini from '../components/PokerCardMini';
 // ─── 常量 ────────────────────────────────────────────────────────────────────
 const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
 const SUITS = [
-  { id: 's', symbol: '♠', label: '黑桃', textClass: 'text-white' },
+  { id: 's', symbol: '♠', label: '黑桃', textClass: 'text-ink' },
   { id: 'h', symbol: '♥', label: '红心', textClass: 'text-red-400' },
   { id: 'd', symbol: '♦', label: '方块', textClass: 'text-red-400' },
-  { id: 'c', symbol: '♣', label: '梅花', textClass: 'text-white' },
+  { id: 'c', symbol: '♣', label: '梅花', textClass: 'text-ink' },
 ];
 const SUIT_MAP = Object.fromEntries(SUITS.map((s) => [s.id, s]));
 const PLAYER_COLORS = [
@@ -60,7 +60,7 @@ function CardPickerSheet({ usedKeys, title, maxCards = 1, onSelect, onClose }) {
           <h3 className="font-extrabold text-lg text-slate-800">{title}</h3>
           <div className="flex items-center gap-2">
             {activeSuit && (
-              <span className={`text-2xl font-black ${activeSuit.textClass.replace('text-', 'text-')}`}
+              <span className={`text-2xl font-bold ${activeSuit.textClass.replace('text-', 'text-')}`}
                 style={{ color: activeSuit.id === 'h' || activeSuit.id === 'd' ? '#ef4444' : '#1e293b' }}>
                 {activeSuit.symbol}
               </span>
@@ -115,7 +115,7 @@ function CardPickerSheet({ usedKeys, title, maxCards = 1, onSelect, onClose }) {
                   onSelect({ rank: r, suit: selectedSuit });
                   setSelectedSuit(null);
                 }}
-                className={`aspect-square rounded-xl font-black text-sm border transition-all
+                className={`aspect-square rounded-xl font-bold text-sm border transition-all
                   ${disabled
                     ? 'bg-slate-50 text-slate-200 border-slate-100 cursor-not-allowed'
                     : 'bg-white border-slate-200 shadow-sm active:scale-95 hover:border-blue-300'
@@ -149,11 +149,11 @@ function PlayerCard({ player, index, color, result, isTopResult, onCardClick, on
             onChange={(e) => onNameChange(e.target.value)}
             onBlur={() => setEditingName(false)}
             onKeyDown={(e) => e.key === 'Enter' && setEditingName(false)}
-            className="flex-1 bg-gray-700 rounded-lg px-2.5 py-1 text-white text-sm font-bold focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="flex-1 bg-gray-700 rounded-lg px-2.5 py-1 text-ink text-sm font-bold focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         ) : (
           <span
-            className="flex-1 text-white font-bold text-sm cursor-pointer"
+            className="flex-1 text-ink font-bold text-sm cursor-pointer"
             onClick={() => setEditingName(true)}
           >
             {player.name}
@@ -161,7 +161,7 @@ function PlayerCard({ player, index, color, result, isTopResult, onCardClick, on
         )}
 
         {result ? (
-          <span className={`text-2xl font-black ${isTopResult ? 'text-emerald-400' : 'text-white'}`}>
+          <span className={`text-2xl font-bold ${isTopResult ? 'text-emerald-400' : 'text-ink'}`}>
             {result.winPct}%
           </span>
         ) : canRemove ? (
@@ -223,7 +223,7 @@ function BoardSection({ boardCards, onSlotClick, onRemove }) {
 
   return (
     <div className="mx-3 mb-4 bg-gray-800 rounded-2xl p-3.5">
-      <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-3">公共牌 Board</p>
+      <p className="text-xs text-gray-400 font-bold  mb-3">公共牌 Board</p>
       <div className="flex gap-2 justify-center">
         {slots.map((card, i) => (
           <div key={i} className="relative">
@@ -252,7 +252,7 @@ function EquityBar({ results, colors }) {
   if (!results || results.length < 2) return null;
   return (
     <div className="mx-3 mb-4 bg-gray-800 rounded-2xl p-3.5">
-      <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-3">胜率分布</p>
+      <p className="text-xs text-gray-400 font-bold  mb-3">胜率分布</p>
       <div className="flex rounded-xl overflow-hidden h-5">
         {results.map((r, i) => (
           <motion.div
@@ -264,7 +264,7 @@ function EquityBar({ results, colors }) {
             style={{ backgroundColor: colors[i] }}
           >
             {r.winPct >= 12 && (
-              <span className="text-white text-[10px] font-black">{r.winPct}%</span>
+              <span className="text-ink text-[10px] font-bold">{r.winPct}%</span>
             )}
           </motion.div>
         ))}
@@ -396,21 +396,21 @@ export default function EquityScreen({ onBack }) {
     : '选择第二张手牌';
 
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 text-white pb-36 select-none">
+    <div className="flex flex-col min-h-screen bg-felt-700 text-ink pb-36 select-none">
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-3">
         <button
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform"
         >
-          <ArrowLeft size={18} color="white" />
+          <ArrowLeft size={18} color="#222226" />
         </button>
-        <h1 className="text-xl font-black">Equity 计算</h1>
+        <h1 className="text-xl font-bold">Equity 计算</h1>
         <button
           onClick={handleReset}
           className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform"
         >
-          <RotateCcw size={16} color="#9CA3AF" />
+          <RotateCcw size={16} color="#55555c" />
         </button>
       </div>
 
@@ -455,7 +455,7 @@ export default function EquityScreen({ onBack }) {
             onClick={addPlayer}
             className="flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-dashed border-gray-700 text-gray-500 hover:border-blue-600 hover:text-blue-400 transition-colors active:scale-95"
           >
-            <span className="text-xl font-black leading-none">+</span>
+            <span className="text-xl font-bold leading-none">+</span>
             <span className="text-sm font-bold">添加玩家</span>
           </button>
         )}
@@ -479,9 +479,9 @@ export default function EquityScreen({ onBack }) {
         <button
           onClick={handleCalculate}
           disabled={!canCalculate || calculating}
-          className={`w-full py-4 rounded-2xl font-black text-base flex items-center justify-center gap-2 transition-all ${
+          className={`w-full py-4 rounded-2xl font-bold text-base flex items-center justify-center gap-2 transition-all ${
             canCalculate && !calculating
-              ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/40 active:scale-95'
+              ? 'bg-blue-600 text-white  active:scale-95'
               : 'bg-gray-800 text-gray-600 cursor-not-allowed'
           }`}
         >

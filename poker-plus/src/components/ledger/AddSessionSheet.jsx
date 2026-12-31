@@ -60,7 +60,7 @@ function LocationField({ value, onChange, savedLocations }) {
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setShowSuggestions(true)}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-        className="bg-gray-700 rounded-xl px-3 py-3 text-white text-sm w-full outline-none focus:ring-2 focus:ring-blue-500"
+        className="bg-gray-700 rounded-xl px-3 py-3 text-ink text-sm w-full outline-none focus:ring-2 focus:ring-blue-500"
       />
       {showSuggestions && suggestions.length > 0 && (
         <div className="absolute z-50 top-full mt-1 left-0 right-0 bg-gray-700 rounded-xl shadow-xl border border-gray-600 overflow-hidden">
@@ -69,7 +69,7 @@ function LocationField({ value, onChange, savedLocations }) {
               key={loc}
               type="button"
               onMouseDown={() => { onChange(loc); setShowSuggestions(false); }}
-              className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-gray-600 transition-colors"
+              className="w-full text-left px-4 py-2.5 text-sm text-ink hover:bg-gray-600 transition-colors"
             >
               {loc}
             </button>
@@ -97,7 +97,7 @@ function NumberInput({ value, onChange, error, className = '' }) {
       inputMode="decimal"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`bg-gray-700 rounded-xl px-3 py-3 text-white text-sm w-full outline-none focus:ring-2 ${
+      className={`bg-gray-700 rounded-xl px-3 py-3 text-ink text-sm w-full outline-none focus:ring-2 ${
         error ? 'ring-2 ring-red-500' : 'focus:ring-blue-500'
       } ${className}`}
     />
@@ -167,7 +167,7 @@ export default function AddSessionSheet({ onClose, onSave, initialData, recordId
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-800">
           <button onClick={onClose} className="text-gray-400 text-sm font-medium">取消</button>
-          <h2 className="font-black text-white text-base">{isEdit ? '编辑 Session' : '新增 Session'}</h2>
+          <h2 className="font-bold text-ink text-base">{isEdit ? '编辑 Session' : '新增 Session'}</h2>
           <button onClick={handleSubmit} className="text-blue-400 text-sm font-bold active:opacity-70">
             完成
           </button>
@@ -181,7 +181,7 @@ export default function AddSessionSheet({ onClose, onSave, initialData, recordId
               value={form.date}
               onChange={(e) => set('date', e.target.value)}
               max={new Date().toISOString().split('T')[0]}
-              className="bg-gray-700 rounded-xl px-3 py-3 text-white text-sm w-full outline-none focus:ring-2 focus:ring-blue-500"
+              className="bg-gray-700 rounded-xl px-3 py-3 text-ink text-sm w-full outline-none focus:ring-2 focus:ring-blue-500"
             />
           </Field>
 
@@ -238,7 +238,7 @@ export default function AddSessionSheet({ onClose, onSave, initialData, recordId
                           <button key={t.id}
                             onClick={() => set('straddleType', form.straddleType === t.id ? null : t.id)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                              form.straddleType === t.id ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-300'
+                              form.straddleType === t.id ? 'bg-purple-600 text-ink' : 'bg-gray-700 text-gray-300'
                             }`}
                           >{t.label}</button>
                         ))}
@@ -264,7 +264,7 @@ export default function AddSessionSheet({ onClose, onSave, initialData, recordId
           </Field>
 
           {previewProfit !== null && (
-            <div className={`text-center text-sm font-black rounded-xl py-2 ${
+            <div className={`text-center text-sm font-bold rounded-xl py-2 ${
               previewProfit >= 0 ? 'bg-emerald-900/40 text-emerald-400' : 'bg-rose-900/40 text-rose-400'
             }`}>
               本局{previewProfit >= 0 ? '盈利' : '亏损'}：{previewProfit >= 0 ? '+' : ''}{previewProfit}
@@ -304,7 +304,7 @@ export default function AddSessionSheet({ onClose, onSave, initialData, recordId
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
               rows={3}
-              className="bg-gray-700 rounded-xl px-3 py-3 text-white text-sm w-full outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="bg-gray-700 rounded-xl px-3 py-3 text-ink text-sm w-full outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             />
           </Field>
 

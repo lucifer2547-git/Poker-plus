@@ -66,9 +66,9 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform">
-          <ArrowLeft size={18} color="white" />
+          <ArrowLeft size={18} color="#222226" />
         </button>
-        <h1 className="text-white font-black text-lg">{isEditing ? '编辑帖子' : '发起讨论'}</h1>
+        <h1 className="text-ink font-bold text-lg">{isEditing ? '编辑帖子' : '发起讨论'}</h1>
         <button
           onClick={handleSubmit}
           disabled={submitting}
@@ -84,7 +84,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
         {/* 标题 */}
         <div>
           <div className="flex justify-between items-center mb-1.5">
-            <label className="text-gray-400 text-xs font-bold uppercase tracking-wider">标题</label>
+            <label className="text-gray-400 text-xs font-bold ">标题</label>
             {charCount(100, title.length)}
           </div>
           <input
@@ -92,14 +92,14 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
             onChange={e => setTitle(e.target.value)}
             placeholder="简短描述这手牌或讨论主题…"
             maxLength={100}
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
+            className="w-full bg-gray-800 border border-gray-700 rounded-2xl px-4 py-3 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
           />
         </div>
 
         {/* 正文 */}
         <div>
           <div className="flex justify-between items-center mb-1.5">
-            <label className="text-gray-400 text-xs font-bold uppercase tracking-wider">
+            <label className="text-gray-400 text-xs font-bold ">
               正文{type === 'discussion' ? '（必填）' : '（选填）'}
             </label>
             {charCount(5000, body.length)}
@@ -113,13 +113,13 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
             }
             maxLength={5000}
             rows={6}
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600 resize-none leading-relaxed"
+            className="w-full bg-gray-800 border border-gray-700 rounded-2xl px-4 py-3 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600 resize-none leading-relaxed"
           />
         </div>
 
         {/* 标签 */}
         <div>
-          <label className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1.5 block">
+          <label className="text-gray-400 text-xs font-bold  mb-1.5 block">
             标签（最多 {MAX_TAGS} 个）
           </label>
           <div className="flex flex-wrap gap-2 mb-2">
@@ -127,7 +127,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
               <span key={tag} className="flex items-center gap-1 text-xs bg-gray-800 text-gray-300 px-3 py-1.5 rounded-full">
                 #{tag}
                 <button onClick={() => removeTag(tag)}>
-                  <X size={11} className="text-gray-500 hover:text-white" />
+                  <X size={11} className="text-gray-500 hover:text-ink" />
                 </button>
               </span>
             ))}
@@ -139,7 +139,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
                 onChange={e => setTagInput(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addTag())}
                 placeholder="添加标签（回车确认）"
-                className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
+                className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
               />
               <button onClick={addTag} className="px-4 py-2 bg-gray-800 text-gray-400 rounded-xl text-sm font-bold">
                 添加
@@ -149,7 +149,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
         </div>
 
         {error && (
-          <div className="bg-red-900/30 border border-red-800 rounded-xl px-4 py-3">
+          <div className="bg-blue-900 border border-blue-900 rounded-xl px-4 py-3">
             <p className="text-red-400 text-sm">{error}</p>
           </div>
         )}

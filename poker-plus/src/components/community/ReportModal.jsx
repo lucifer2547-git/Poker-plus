@@ -49,12 +49,12 @@ export default function ReportModal({ open, onClose, targetType, targetId }) {
             {done ? (
               <div className="py-8 text-center">
                 <Flag size={32} className="text-green-400 mx-auto mb-3" />
-                <p className="text-white font-bold">举报已提交</p>
+                <p className="text-ink font-bold">举报已提交</p>
                 <p className="text-gray-400 text-sm mt-1">我们会尽快处理，感谢你维护社区环境</p>
               </div>
             ) : (
               <>
-                <h3 className="text-white font-black text-lg mb-4">举报内容</h3>
+                <h3 className="text-ink font-bold text-lg mb-4">举报内容</h3>
                 <div className="flex flex-col gap-2 mb-4">
                   {REASONS.map(r => (
                     <button
@@ -76,7 +76,7 @@ export default function ReportModal({ open, onClose, targetType, targetId }) {
                   placeholder="补充说明（选填）"
                   maxLength={200}
                   rows={2}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm resize-none focus:outline-none focus:border-gray-500 mb-4"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-ink text-sm resize-none focus:outline-none focus:border-gray-500 mb-4"
                 />
                 <button
                   onClick={handleSubmit}

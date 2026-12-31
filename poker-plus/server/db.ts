@@ -20,7 +20,7 @@ export function openDb(dir: string) {
     CREATE INDEX IF NOT EXISTS records_rev ON records(user_id, rev);
     CREATE TABLE IF NOT EXISTS posts(
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      title TEXT NOT NULL, body TEXT NOT NULL, hand TEXT, ask INTEGER, tags TEXT NOT NULL DEFAULT '[]',
+      title TEXT NOT NULL, body TEXT NOT NULL, hand TEXT, ask INTEGER, cut INTEGER, revealed INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '[]',
       listed INTEGER NOT NULL DEFAULT 1, hidden INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS posts_feed ON posts(listed, hidden, created DESC);
     CREATE INDEX IF NOT EXISTS posts_user ON posts(user_id, created DESC);

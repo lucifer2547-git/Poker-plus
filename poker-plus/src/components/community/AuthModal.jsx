@@ -23,8 +23,8 @@ export default function AuthModal({ open, onClose, onNavigate }) {
               <X size={14} className="text-gray-400" />
             </button>
 
-            <p className="text-xs text-blue-400 font-bold uppercase tracking-widest mb-1">加入社区</p>
-            <h3 className="text-white text-xl font-black mb-1">登录后继续操作</h3>
+            <p className="text-xs text-blue-400 font-bold st mb-1">加入社区</p>
+            <h3 className="text-ink text-xl font-bold mb-1">登录后继续操作</h3>
             <p className="text-gray-400 text-sm mb-6">发帖、评论、点赞均需登录账号</p>
 
             <div className="flex flex-col gap-3">

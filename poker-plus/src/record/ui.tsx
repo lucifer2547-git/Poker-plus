@@ -96,7 +96,8 @@ export function lines(h: Hand, upto = h.events.length): Line[] {
 }
 /** 按街分列的气泡牌谱：左边对手，右边是我。连续弃牌合成一行。 */
 export function Columns({ h, upto, step, onStep, end }: { h: Hand; upto?: number; step?: number; onStep?: (i: number) => void; end?: ReactNode }) {
-  return <div className="cols" role="list">{lines(h, upto).map((l, k) => {
+  const ls = lines(h, upto), last = ls.length - 1;
+  return <div className="cols" role="list">{ls.map((l, k) => {
     type G = { folds?: string[]; i: number; a?: Line["acts"][0] }; const gs: G[] = [];
     for (const a of l.acts) { const last = gs[gs.length - 1]; if (a.k === "fold" && !a.hero) last?.folds ? (last.folds.push(a.who), (last.i = a.i)) : gs.push({ folds: [a.who], i: a.i }); else gs.push({ i: a.i, a }); }
     return <section className="col" role="listitem" key={k}><header><h3>{STREETS[l.street]}</h3><b>{fmt(l.pot)}</b>{l.board.length > 0 && <Pcs cs={l.board} size="xs" />}</header>
@@ -104,8 +105,9 @@ export function Columns({ h, upto, step, onStep, end }: { h: Hand; upto?: number
         if (g.folds) return <P key={g.i} className={`folds ${on}`} {...cl}>{g.folds.length > 2 ? `${g.folds.length} 人` : g.folds.join(" ")} 弃牌</P>;
         const a = g.a!; const [verb, amt] = a.text.split(" ");
         return <P key={g.i} className={`say ${a.hero ? "me" : ""} ${on}`} {...cl}><span className="who-c">{a.who.slice(0, 5)}</span><span className={`bub k-${a.k}`}>{verb.replace("加注到", "加注")}{amt && <b>{amt}</b>}</span></P>; })}
-      {!gs.length && <p className="none">没有行动</p>}
-    </section>; })}{end}</div>;
+      {!gs.length && !end && <p className="none">没有行动</p>}
+      {end && l.street === 3 && k === last && <div className="shut in">{end}</div>}
+    </section>; })}{end && ls[last].street < 3 && <div className="col shut">{end}</div>}</div>;
 }
 export function ResultText({ h }: { h: Hand }) {
   const r = settle(h), hi = heroIndex(h); if (h.brief || !r.done) return null; const main = r.pots.filter((p) => !p.refund);

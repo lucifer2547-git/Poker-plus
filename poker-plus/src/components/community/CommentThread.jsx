@@ -21,7 +21,7 @@ function CommentBubble({ comment, onReply, onDelete, onNeedAuth, isReply = false
       <UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={isReply ? 26 : 32} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-white text-xs font-bold">{profile?.nickname}</span>
+          <span className="text-ink text-xs font-bold">{profile?.nickname}</span>
           <span className="text-gray-500 text-[11px]">{relativeTime(created_at)}</span>
         </div>
         <p className="text-gray-200 text-sm leading-relaxed break-words">{content}</p>

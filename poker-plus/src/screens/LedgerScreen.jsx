@@ -12,8 +12,8 @@ function SummaryCard({ summary }) {
   return (
     <div className="mx-4 mb-4 bg-gray-800 rounded-2xl p-4">
       <div className="text-center mb-4">
-        <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">累计盈亏</p>
-        <span className={`text-4xl font-black ${profitColor}`}>{fmt(summary.totalProfit)}</span>
+        <p className="text-xs text-gray-500  mb-1">累计盈亏</p>
+        <span className={`text-4xl font-bold ${profitColor}`}>{fmt(summary.totalProfit)}</span>
       </div>
       <div className="grid grid-cols-4 gap-2 text-center">
         {[
@@ -24,7 +24,7 @@ function SummaryCard({ summary }) {
         ].map(({ label, value }) => (
           <div key={label}>
             <p className="text-[10px] text-gray-500 mb-0.5">{label}</p>
-            <p className="text-white font-bold text-sm">{value}</p>
+            <p className="text-ink font-bold text-sm">{value}</p>
           </div>
         ))}
       </div>
@@ -36,7 +36,7 @@ function EmptyState() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-8 text-center mt-12">
       <span className="text-6xl mb-4">📊</span>
-      <p className="text-white font-black text-lg mb-2">还没有任何记录</p>
+      <p className="text-ink font-bold text-lg mb-2">还没有任何记录</p>
       <p className="text-gray-500 text-sm">点击右上角 ＋ 开始记账</p>
     </div>
   );
@@ -66,7 +66,7 @@ function YearFilterDropdown({ years, selected, onSelect, onClose }) {
         <button
           key={String(value)}
           onClick={() => { onSelect(value); onClose(); }}
-          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-white hover:bg-gray-600 active:bg-gray-500 transition-colors"
+          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-ink hover:bg-gray-600 active:bg-gray-500 transition-colors"
         >
           <span>{label}</span>
           {selected === value && <Check size={14} className="text-blue-400 ml-2" />}
@@ -100,7 +100,7 @@ function LocationFilterDropdown({ locations, selected, onSelect, onClose }) {
         <button
           key={String(value)}
           onClick={() => { onSelect(value); onClose(); }}
-          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-white hover:bg-gray-600 active:bg-gray-500 transition-colors"
+          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-ink hover:bg-gray-600 active:bg-gray-500 transition-colors"
         >
           <span className="truncate max-w-[140px]">{label}</span>
           {selected === value && <Check size={14} className="text-blue-400 ml-2 flex-shrink-0" />}
@@ -128,9 +128,9 @@ function LocationStatsSheet({ locationStats, onClose }) {
         style={{ maxHeight: '70vh' }}
       >
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-800">
-          <h2 className="font-black text-white text-base">按地址统计</h2>
+          <h2 className="font-bold text-ink text-base">按地址统计</h2>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-800">
-            <X size={16} color="white" />
+            <X size={16} color="#222226" />
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-4 flex flex-col gap-3" style={{ maxHeight: 'calc(70vh - 72px)' }}>
@@ -139,10 +139,10 @@ function LocationStatsSheet({ locationStats, onClose }) {
             return (
               <div key={location} className="flex items-center justify-between py-1">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-white text-sm font-medium truncate">{location}</span>
+                  <span className="text-ink text-sm font-medium truncate">{location}</span>
                   <span className="text-gray-500 text-xs flex-shrink-0">{sessions}场</span>
                 </div>
-                <span className={`text-sm font-black flex-shrink-0 ${isPos ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <span className={`text-sm font-bold flex-shrink-0 ${isPos ? 'text-emerald-400' : 'text-rose-400'}`}>
                   {isPos ? '+' : ''}{profit}
                 </span>
               </div>
@@ -203,14 +203,14 @@ export default function LedgerScreen({ onBack }) {
   const filterLocationLabel = filterLocation === null ? '全部' : filterLocation;
 
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 text-white pb-24 select-none">
+    <div className="flex flex-col min-h-screen bg-felt-700 text-ink pb-24 select-none">
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform">
-          <ArrowLeft size={18} color="white" />
+          <ArrowLeft size={18} color="#222226" />
         </button>
-        <h1 className="text-xl font-black">Bankroll 管理</h1>
-        <button onClick={openAdd} className="w-9 h-9 flex items-center justify-center rounded-full bg-blue-600 active:scale-95 transition-transform shadow-lg shadow-blue-600/40">
+        <h1 className="text-xl font-bold">Bankroll 管理</h1>
+        <button onClick={openAdd} className="w-9 h-9 flex items-center justify-center rounded-full bg-blue-600 active:scale-95 transition-transform ">
           <Plus size={20} color="white" strokeWidth={2.5} />
         </button>
       </div>
@@ -225,7 +225,7 @@ export default function LedgerScreen({ onBack }) {
           <div className="mx-4 mb-4 bg-gray-800 rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">盈亏趋势</p>
+                <p className="text-xs text-gray-400 font-bold ">盈亏趋势</p>
                 {locationStats.length > 0 && (
                   <button
                     onClick={() => setShowLocationStats(true)}
@@ -242,7 +242,7 @@ export default function LedgerScreen({ onBack }) {
                   <div className="relative">
                     <button
                       onClick={() => { setShowLocationPicker((v) => !v); setShowYearPicker(false); }}
-                      className={`flex items-center gap-1.5 text-xs transition-colors active:scale-95 ${filterLocation !== null ? 'text-blue-400' : 'text-gray-400 hover:text-white'}`}
+                      className={`flex items-center gap-1.5 text-xs transition-colors active:scale-95 ${filterLocation !== null ? 'text-blue-400' : 'text-gray-400 hover:text-ink'}`}
                     >
                       <MapPin size={14} />
                       <span>{filterLocationLabel}</span>
@@ -263,7 +263,7 @@ export default function LedgerScreen({ onBack }) {
                 <div className="relative">
                   <button
                     onClick={() => { setShowYearPicker((v) => !v); setShowLocationPicker(false); }}
-                    className={`flex items-center gap-1.5 text-xs transition-colors active:scale-95 ${filterYear !== null ? 'text-blue-400' : 'text-gray-400 hover:text-white'}`}
+                    className={`flex items-center gap-1.5 text-xs transition-colors active:scale-95 ${filterYear !== null ? 'text-blue-400' : 'text-gray-400 hover:text-ink'}`}
                   >
                     <CalendarDays size={14} />
                     <span>{filterYearLabel}</span>
@@ -286,7 +286,7 @@ export default function LedgerScreen({ onBack }) {
 
           {/* List */}
           <div className="px-4 flex flex-col gap-3">
-            <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">
+            <p className="text-xs text-gray-400 font-bold ">
               历史记录（{filteredRecords.length}）
             </p>
             {filteredRecords.length === 0 ? (

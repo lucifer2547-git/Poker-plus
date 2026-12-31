@@ -7,6 +7,7 @@ import { Toasts, toast } from './record/ui.tsx';
 
 import { Flash, Home, New, Play, Quick, Text } from './record/record.tsx';
 import { HandPage } from './record/hand.tsx';
+import { FolderPage, Folders } from './record/folders.tsx';
 import { Data } from './record/data.tsx';
 import ToolsScreen from './screens/ToolsScreen';
 import LedgerScreen from './screens/LedgerScreen';
@@ -39,6 +40,8 @@ function Page({ path }) {
     case 'flash': return <Flash />;
     case 'text': return <Text />;
     case 'play': return <Play />;
+    case 'folders': return <Folders />;
+    case 'folder': return <FolderPage key={path} dim={b} id={decodeURIComponent(path.split('/')[3] ?? '')} />;
     case 'h': return <HandPage key={b} id={b} />;
     case 'data': return <Data />;
     case 'tools':
@@ -67,7 +70,7 @@ export default function App() {
   const path = usePath();
   return (
     <AuthProvider>
-      <div className="font-sans max-w-md mx-auto relative bg-felt-700 text-white min-h-screen">
+      <div className="font-sans max-w-md mx-auto relative bg-white text-ink min-h-screen">
         <Page path={path} />
         {isTab(path) && <BottomTabBar />}
         <Toasts />

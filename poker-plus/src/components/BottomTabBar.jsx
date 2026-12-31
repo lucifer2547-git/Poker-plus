@@ -1,34 +1,43 @@
-import React from 'react';
-import { BookOpen, Calculator, Spade, BarChart2, User } from 'lucide-react';
+import React, { useState } from 'react';
+import { MessageSquareText, Plus, Spade } from 'lucide-react';
 import { nav, usePath } from '../lib/router.ts';
+import { ls, useStore } from '../lib/store.ts';
+import { PickHand } from '../record/hand.tsx';
+import { Sheet, toast } from '../record/ui.tsx';
 
-const TABS = [
-  { to: '/',       label: '记录', Icon: BookOpen },
-  { to: '/tools',  label: '工具', Icon: Calculator },
-  { to: '/feed',   label: '社区', Icon: Spade, center: true },
-  { to: '/data',   label: '分析', Icon: BarChart2 },
-  { to: '/me',     label: '我的', Icon: User },
-];
+const TABS = [{ to: '/', label: '记录' }, { to: '/tools', label: '工具' }, { to: '/feed', label: '社区', center: true }, { to: '/data', label: '分析' }, { to: '/me', label: '我的' }];
 export const isTab = (path) => TABS.some(t => t.to === path);
 
 export default function BottomTabBar() {
-  const path = usePath();
+  const path = usePath(), { user } = useStore(), inFeed = path === '/feed';
+  const [open, setOpen] = useState(''); // '' | menu | pick
+  const talk = () => { setOpen(''); if (user) return nav('/talk'); ls.set('pp_after', '/talk'); nav('/login'); toast('登录后才能发帖'); };
   return (
-    <nav aria-label="主导航" className="fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto bg-[#15171a] border-t border-white/5" style={{ height: 'calc(64px + env(safe-area-inset-bottom))' }}>
-      <div className="flex items-center justify-around h-16 px-1">
-        {TABS.map(({ to, label, Icon, center }) => {
-          const on = path === to;
-          return (
-            <a key={to} href={to} aria-current={on ? 'page' : undefined} onClick={(e) => { e.preventDefault(); if (!on) nav(to); }}
-              className={`flex flex-col items-center justify-end gap-1 flex-1 h-full pb-2 text-[11px] leading-none active:scale-95 transition-transform ${on ? 'text-white font-bold' : center ? 'text-gray-200 font-bold' : 'text-gray-500'}`}>
-              {center
-                ? <span className={`w-[58px] h-[58px] -mt-8 rounded-full flex items-center justify-center border-4 border-[#15171a] text-white bg-gradient-to-b ${on ? 'from-[#ff5a4d] to-[#c81e1e]' : 'from-[#ef4444] to-[#b91c1c]'}`} style={{ boxShadow: '0 6px 22px rgba(239,68,68,.45)' }}><Icon size={26} fill="currentColor" strokeWidth={2} /></span>
-                : <Icon size={23} strokeWidth={on ? 2.4 : 1.8} color={on ? '#60a5fa' : '#8b929c'} />}
-              <span>{label}</span>
-            </a>
-          );
-        })}
-      </div>
-    </nav>
+    <>
+      <nav aria-label="主导航" className="fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto bg-white border-t border-gray-700" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="flex items-center h-[54px]">
+          {TABS.map(({ to, label, center }) => {
+            const on = path === to;
+            if (center) return (
+              <button key={to} onClick={() => (inFeed ? setOpen('menu') : nav(to))} aria-label={inFeed ? '发布' : '社区'} className="flex-1 flex justify-center">
+                <span className="h-[40px] min-w-[64px] px-3 whitespace-nowrap shrink-0 rounded-[13px] bg-red-500 text-white font-bold text-[15px] flex items-center justify-center gap-1 active:scale-95 transition-transform" style={{ background: '#ff2442' }}>
+                  {inFeed ? <><Plus size={20} strokeWidth={3} />分享</> : <><Spade size={16} fill="currentColor" />社区</>}
+                </span>
+              </button>
+            );
+            return <a key={to} href={to} aria-current={on ? 'page' : undefined} onClick={(e) => { e.preventDefault(); if (!on) nav(to); }} className={`flex-1 h-full flex items-center justify-center text-[16px] ${on ? 'text-ink font-bold' : 'text-gray-500'}`}>{label}</a>;
+          })}
+        </div>
+      </nav>
+      {open === 'menu' && (
+        <Sheet title="发布" onClose={() => setOpen('')}>
+          <div className="pub">
+            <button onClick={() => setOpen('pick')}><Spade fill="currentColor" /><span><b>分享一手牌</b><small>选到哪条街，后面让大家讨论</small></span></button>
+            <button onClick={talk}><MessageSquareText /><span><b>发起讨论</b><small>不带牌谱，聊策略聊心态</small></span></button>
+          </div>
+        </Sheet>
+      )}
+      {open === 'pick' && <PickHand onClose={() => setOpen('')} />}
+    </>
   );
 }

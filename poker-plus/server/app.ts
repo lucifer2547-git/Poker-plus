@@ -3,7 +3,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { isHand } from "../shared/hand.ts";
+import { cutHand, isHand } from "../shared/hand.ts";
 // @ts-ignore 前后端共用同一份关键词过滤
 import { checkPost, checkContent } from "../src/utils/contentFilter.js";
 
@@ -182,11 +182,13 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
   // ---- 社区 ----
   const postSql = `SELECT p.*, u.nick, u.avatar_v, (SELECT COUNT(*) FROM likes l WHERE l.type='post' AND l.target=p.id) like_n, (SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) comment_n,
     EXISTS(SELECT 1 FROM likes l WHERE l.type='post' AND l.target=p.id AND l.user_id=?) liked, (SELECT COUNT(*) FROM votes v WHERE v.post_id=p.id) vote_n FROM posts p JOIN users u ON u.id=p.user_id`;
-  const outPost = (r: any, me: User | null) => ({
-    id: r.id, user_id: r.user_id, type: r.hand ? "replay" : "discussion", title: r.title, body: r.body, hand: r.hand ? JSON.parse(r.hand) : null, ask: r.ask, tags: JSON.parse(r.tags), listed: !!r.listed,
+  // 没公布后续时，别人只能拿到截断后的牌谱；后面的内容不会离开服务器
+  const outPost = (r: any, me: User | null) => { const own = me?.id === r.user_id, full = r.hand ? JSON.parse(r.hand) : null, closed = r.cut !== null && !r.revealed; return {
+    cut: r.cut, closed,
+    id: r.id, user_id: r.user_id, type: r.hand ? "replay" : "discussion", title: r.title, body: r.body, hand: full && closed && !own ? cutHand(full, r.cut) : full, ask: r.ask, tags: JSON.parse(r.tags), listed: !!r.listed,
     created_at: iso(r.created), created: r.created, profile: { nickname: r.nick, avatar_url: avatarUrl(r.user_id, r.avatar_v) },
     like_count: r.like_n, comment_count: r.comment_n, vote_count: r.vote_n, liked: !!r.liked, can_delete: me?.id === r.user_id || isAdmin(me),
-  });
+  }; };
   const visible = (id: string, me: User | null) => {
     const r = idOk(id) ? get(`${postSql} WHERE p.id=?`, me?.id ?? "", id) : null;
     return r && (!r.hidden || r.user_id === me?.id || isAdmin(me)) ? r : null;
@@ -221,7 +223,7 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
   app.post("/api/posts", async (c) => {
     const me = user(c); if (!me) return fail(c, 401, "登录后才能发到社区");
     const b = await body(c); if (!idOk(b.id)) return fail(c, 400, "帖子编号不对，请重试");
-    const had = get("SELECT user_id, hand, ask, listed FROM posts WHERE id=?", b.id);
+    const had = get("SELECT user_id, hand, ask, cut, revealed, listed FROM posts WHERE id=?", b.id);
     if (had && had.user_id !== me.id) return fail(c, 409, "编号冲突，请重试");
     const title = text(b.title, 100), bd = text(b.body, 5000); if (title.length < 3) return fail(c, 400, "标题至少 3 个字");
     // 只改文字时不用重传牌谱
@@ -234,10 +236,12 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     // 私人字段不论客户端传没传都清掉
     const hand = keep ? had.hand : talk ? null : JSON.stringify({ ...b.hand, session: "", sessionId: "", note: "", star: false });
     const ask = keep ? had.ask : !talk && Number.isInteger(b.ask) && b.ask >= 0 && b.ask < b.hand.events.length ? b.ask : null;
+    const cut = keep ? had.cut : talk || b.hand.brief ? null : ask ?? (Number.isInteger(b.cut) && b.cut >= 0 && b.cut <= b.hand.events.length ? b.cut : null);
+    const revealed = had && had.cut === cut ? had.revealed : 0;
     const listed = b.listed === undefined && had ? had.listed : b.listed === false ? 0 : 1;
     // 重复提交同一篇（网络重试）只会更新，不会发两遍
-    run(`INSERT INTO posts(id,user_id,title,body,hand,ask,tags,listed,created) VALUES(?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(id) DO UPDATE SET title=excluded.title, body=excluded.body, hand=excluded.hand, ask=excluded.ask, tags=excluded.tags, listed=excluded.listed`, b.id, me.id, title, bd, hand, ask, tags, listed, now());
+    run(`INSERT INTO posts(id,user_id,title,body,hand,ask,cut,revealed,tags,listed,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET title=excluded.title, body=excluded.body, hand=excluded.hand, ask=excluded.ask, cut=excluded.cut, revealed=excluded.revealed, tags=excluded.tags, listed=excluded.listed`, b.id, me.id, title, bd, hand, ask, cut, revealed, tags, listed, now());
     return c.json({ post: outPost(visible(b.id, me), me) });
   });
   app.get("/api/posts/:id", (c) => {
@@ -253,6 +257,15 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     if (!me || !r || (r.user_id !== me.id && !isAdmin(me))) return fail(c, 403, "只能删除自己的帖子");
     tx(() => { run("DELETE FROM likes WHERE (type='post' AND target=?) OR (type='comment' AND target IN (SELECT id FROM comments WHERE post_id=?))", r.id, r.id); run("DELETE FROM posts WHERE id=?", r.id); });
     return c.json({ ok: true });
+  });
+  // 楼主公布后续，并通知参与过投票和评论的人
+  app.post("/api/posts/:id/reveal", (c) => {
+    const me = user(c), r = visible(c.req.param("id"), me); if (!me || !r || r.user_id !== me.id) return fail(c, 403, "只有楼主能公布后续");
+    if (r.cut !== null && !r.revealed) {
+      run("UPDATE posts SET revealed=1 WHERE id=?", r.id);
+      for (const u of all("SELECT user_id id FROM comments WHERE post_id=? UNION SELECT u.id FROM votes v JOIN users u ON u.id=v.voter WHERE v.post_id=?", r.id, r.id)) notify(u.id, me, "reveal", r.id, "公布了后续，来看看结果");
+    }
+    return c.json({ post: outPost(visible(r.id, me), me) });
   });
   app.post("/api/posts/:id/vote", async (c) => {
     const me = user(c), r = visible(c.req.param("id"), me), ch = (await body(c)).choice;

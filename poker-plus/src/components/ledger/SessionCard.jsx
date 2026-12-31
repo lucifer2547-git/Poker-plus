@@ -52,7 +52,7 @@ export default function SessionCard({ record, onDelete, onEdit }) {
       >
         <button
           onClick={handleDelete}
-          className={`px-4 py-2 rounded-lg text-white text-sm font-bold transition-colors ${
+          className={`px-4 py-2 rounded-lg text-ink text-sm font-bold transition-colors ${
             confirmDelete ? 'bg-red-700' : 'bg-red-500'
           }`}
         >
@@ -85,7 +85,7 @@ export default function SessionCard({ record, onDelete, onEdit }) {
 
             {/* Row 2: profit + duration/players/location */}
             <div className="flex items-center justify-between">
-              <span className={`text-xl font-black ${profitColor}`}>
+              <span className={`text-xl font-bold ${profitColor}`}>
                 {isPositive ? '+' : ''}{record.profit}
               </span>
               <span className="text-xs text-gray-500 flex gap-2 items-center">

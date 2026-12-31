@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluate, equity, handName } from "../../shared/cards.ts";
-import { flopPot, isHand, legal, positions, settle, stateAt, type Act, type Hand } from "../../shared/hand.ts";
+import { cutHand, flopPot, isHand, legal, positions, settle, stateAt, streetEnd, type Act, type Hand } from "../../shared/hand.ts";
 import { fromLegacy } from "../../shared/legacy.ts";
 
 const mk = (n: number, stacks: (number | null)[] = [], over: Partial<Hand> = {}): Hand => ({
@@ -137,4 +137,10 @@ test("快捷模式：默认底池含弃掉的盲注，手改的部分归赢家",
   assert.equal(flopPot(["BTN", "CO"], 6, 1, 2), 15); assert.equal(flopPot(["BTN", "BB"], 6, 1, 2), 13); assert.equal(flopPot(["SB", "BB"], 6, 1, 2), 12);
   const h = mk(2, [], { startStreet: 1, startEach: 50, startDead: 8, blinds: false, firstPost: 0 });
   assert.equal(stateAt(h).pot, 108); b(h, "2h", "7c", "9d"); a(h, "raise", 40); a(h, "fold"); assert.deepEqual(settle(h).net, [58, -50]);
+});
+test("按街截断", () => {
+  const h = mk(2); h.players[1].cards = c("7d 7s"); a(h, "call"); a(h, "check"); b(h, "2h", "7c", "9d"); a(h, "check"); a(h, "check"); b(h, "3c"); a(h, "raise", 4);
+  assert.deepEqual([0, 1, 2, 3].map((k) => streetEnd(h, k)), [2, 5, 7, null]);
+  const x = cutHand(h, streetEnd(h, 1)!); assert.equal(stateAt(x).board.length, 3); assert.deepEqual(x.players[1].cards, [null, null]); assert.ok(isHand(x));
+  const q = mk(2, [], { startStreet: 1, startEach: 5, blinds: false }); b(q, "2h", "7c", "9d"); a(q, "check"); assert.deepEqual([0, 1, 2].map((k) => streetEnd(q, k)), [null, 2, null]);
 });

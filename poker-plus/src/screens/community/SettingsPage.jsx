@@ -20,12 +20,12 @@ function Row({ icon: Icon, label, value, onClick, danger, rightNode }) {
     >
       <div className="flex items-center gap-3">
         {Icon && <Icon size={18} color={danger ? '#EF4444' : '#6B7280'} />}
-        <span className={`text-sm ${danger ? 'text-red-400' : 'text-white'}`}>{label}</span>
+        <span className={`text-sm ${danger ? 'text-red-400' : 'text-ink'}`}>{label}</span>
       </div>
       {rightNode ?? (
         <div className="flex items-center gap-1">
           {value != null && <span className="text-gray-500 text-sm">{value}</span>}
-          <ChevronRight size={16} color="#4B5563" />
+          <ChevronRight size={16} color="#b5b5bc" />
         </div>
       )}
     </button>
@@ -33,7 +33,7 @@ function Row({ icon: Icon, label, value, onClick, danger, rightNode }) {
 }
 
 function SectionHeader({ title }) {
-  return <p className="text-gray-500 text-xs font-semibold px-4 pt-5 pb-1 uppercase tracking-wider">{title}</p>;
+  return <p className="text-gray-500 text-xs font-semibold px-4 pt-5 pb-1 ">{title}</p>;
 }
 
 
@@ -161,7 +161,7 @@ export default function SettingsPage({ onBack, onNavigate }) {
     return (
       <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
         <div className="px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
-          <h1 className="text-white text-lg font-bold">我的</h1>
+          <h1 className="text-ink text-lg font-bold">我的</h1>
         </div>
         <div className="flex flex-col items-center justify-center py-14 px-8 gap-4">
           <div className="w-20 h-20 rounded-full bg-gray-800 flex items-center justify-center mb-2">
@@ -186,18 +186,18 @@ export default function SettingsPage({ onBack, onNavigate }) {
 
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-2">
-        <h1 className="text-white text-lg font-bold">我的</h1>
+        <h1 className="text-ink text-lg font-bold">我的</h1>
         {!editing ? (
           <button
             onClick={() => { setNickname(profile?.nickname || ''); setBio(profile?.bio || ''); setSaving(false); setSaveError(''); setEditing(true); }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-800 active:scale-90 transition-transform"
           >
-            <Edit2 size={13} color="#9CA3AF" />
+            <Edit2 size={13} color="#55555c" />
             <span className="text-gray-400 text-xs">编辑资料</span>
           </button>
         ) : (
           <button onClick={() => setEditing(false)} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800">
-            <X size={16} color="#9CA3AF" />
+            <X size={16} color="#55555c" />
           </button>
         )}
       </div>
@@ -227,7 +227,7 @@ export default function SettingsPage({ onBack, onNavigate }) {
               <label className="text-gray-400 text-xs mb-1 block">昵称</label>
               <input value={nickname} onChange={e => setNickname(e.target.value)} maxLength={20}
                 disabled={!canChangeNickname}
-                className="w-full bg-gray-800 text-white text-sm rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                className="w-full bg-gray-800 text-ink text-sm rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                 placeholder="输入昵称..." />
               {!canChangeNickname && (
                 <p className="text-yellow-500 text-xs mt-1 px-1">还需等待 {nicknameCountdown} 天才能修改昵称</p>
@@ -236,7 +236,7 @@ export default function SettingsPage({ onBack, onNavigate }) {
             <div>
               <label className="text-gray-400 text-xs mb-1 block">个人简介</label>
               <textarea value={bio} onChange={e => setBio(e.target.value)} maxLength={100} rows={3}
-                className="w-full bg-gray-800 text-white text-sm rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                className="w-full bg-gray-800 text-ink text-sm rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 placeholder="介绍一下自己..." />
             </div>
             {saveError && <p className="text-red-400 text-xs px-1">{saveError}</p>}
@@ -247,16 +247,16 @@ export default function SettingsPage({ onBack, onNavigate }) {
           </div>
         ) : (
           <>
-            <p className="text-white font-bold text-xl">{profile?.nickname || '—'}</p>
+            <p className="text-ink font-bold text-xl">{profile?.nickname || '—'}</p>
             <p className="text-gray-400 text-sm text-center mt-1">{profile?.bio || '这个人很懒，什么都没写～'}</p>
             <p className="text-gray-600 text-xs mt-1">{user?.email}</p>
             <div className="flex gap-10 mt-4">
               <div className="flex flex-col items-center">
-                <span className="text-white font-bold text-lg">{myPostsCount}</span>
+                <span className="text-ink font-bold text-lg">{myPostsCount}</span>
                 <span className="text-gray-500 text-xs">帖子</span>
               </div>
               <div className="flex flex-col items-center">
-                <span className="text-white font-bold text-lg">{myLikesCount}</span>
+                <span className="text-ink font-bold text-lg">{myLikesCount}</span>
                 <span className="text-gray-500 text-xs">点赞</span>
               </div>
             </div>
@@ -289,20 +289,20 @@ export default function SettingsPage({ onBack, onNavigate }) {
               >
                 <div className="flex items-center gap-3">
                   <Lock size={18} color="#6B7280" />
-                  <span className="text-white text-sm">修改密码</span>
+                  <span className="text-ink text-sm">修改密码</span>
                 </div>
-                <ChevronRight size={16} color="#4B5563"
+                <ChevronRight size={16} color="#b5b5bc"
                   style={{ transform: showPwForm ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }} />
               </button>
               {showPwForm && (
                 <div className="px-4 pb-4 flex flex-col gap-2">
                   <input type="password" autoComplete="current-password" aria-label="原密码" value={oldPw} onChange={e => setOldPw(e.target.value)} placeholder="原密码"
-                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-blue-500" />
+                    className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-ink text-sm focus:outline-none focus:border-blue-500" />
                   <div className="relative">
                     <input type={showNewPw ? 'text' : 'password'} value={newPw}
                       onChange={e => setNewPw(e.target.value)}
                       placeholder="新密码（至少 8 位，含字母+数字）"
-                      className="w-full bg-gray-800 border border-gray-700 rounded-xl pl-4 pr-11 py-3 text-white text-sm focus:outline-none focus:border-blue-500" />
+                      className="w-full bg-gray-800 border border-gray-700 rounded-xl pl-4 pr-11 py-3 text-ink text-sm focus:outline-none focus:border-blue-500" />
                     <button type="button" onClick={() => setShowNewPw(v => !v)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">
                       {showNewPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -347,11 +347,11 @@ export default function SettingsPage({ onBack, onNavigate }) {
         <div className="fixed inset-0 z-50 flex items-end justify-center">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowSignOutConfirm(false)} />
           <div className="relative w-full max-w-md bg-gray-900 rounded-t-3xl px-6 pt-6 pb-10 border-t border-gray-800">
-            <p className="text-white font-bold text-base text-center mb-1">确认退出登录？</p>
+            <p className="text-ink font-bold text-base text-center mb-1">确认退出登录？</p>
             <p className="text-gray-500 text-sm text-center mb-6">牌谱会留在本机，重新登录就能看到</p>
             <div className="flex flex-col gap-3">
               <button onClick={handleSignOut} className="w-full bg-red-600 text-white font-bold py-3 rounded-xl active:scale-95 transition-transform">退出登录</button>
-              <button onClick={() => setShowSignOutConfirm(false)} className="w-full bg-gray-800 text-white font-bold py-3 rounded-xl active:scale-95 transition-transform">取消</button>
+              <button onClick={() => setShowSignOutConfirm(false)} className="w-full bg-gray-800 text-ink font-bold py-3 rounded-xl active:scale-95 transition-transform">取消</button>
             </div>
           </div>
         </div>
@@ -365,21 +365,21 @@ export default function SettingsPage({ onBack, onNavigate }) {
             <div className="flex justify-center mb-3">
               <AlertTriangle size={32} color="#EF4444" />
             </div>
-            <p className="text-white font-bold text-base text-center mb-1">注销账号</p>
+            <p className="text-ink font-bold text-base text-center mb-1">注销账号</p>
             <p className="text-gray-400 text-sm text-center mb-4 leading-relaxed">
               服务器上的账号、帖子、评论和牌谱备份会永久删除，无法恢复。本机上的牌谱会保留。
             </p>
             <p className="text-gray-500 text-xs text-center mb-3">输入密码确认</p>
             <input value={deleteInput} onChange={e => setDeleteInput(e.target.value)}
               type="password" autoComplete="current-password" aria-label="密码" placeholder="密码"
-              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-red-500 mb-3" />
+              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-ink text-sm focus:outline-none focus:border-red-500 mb-3" />
             <div className="flex flex-col gap-3">
               <button onClick={handleDeleteAccount}
                 disabled={!deleteInput || deleting}
                 className="w-full bg-red-600 disabled:opacity-40 text-white font-bold py-3 rounded-xl active:scale-95 transition-transform">
                 {deleting ? '注销中…' : '确认注销'}
               </button>
-              <button onClick={() => setShowDeleteConfirm(false)} className="w-full bg-gray-800 text-white font-bold py-3 rounded-xl active:scale-95 transition-transform">取消</button>
+              <button onClick={() => setShowDeleteConfirm(false)} className="w-full bg-gray-800 text-ink font-bold py-3 rounded-xl active:scale-95 transition-transform">取消</button>
             </div>
           </div>
         </div>

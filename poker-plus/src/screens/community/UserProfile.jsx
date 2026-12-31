@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useUserPosts } from '../../hooks/useUserPosts';
 import UserAvatar from '../../components/community/UserAvatar';
-import PostCard from '../../components/community/PostCard';
+import Waterfall from '../../components/community/Waterfall';
 
 export default function UserProfile({ userId, onBack, onNavigate }) {
   const { profile, posts, loading } = useUserPosts(userId);
@@ -16,9 +16,9 @@ export default function UserProfile({ userId, onBack, onNavigate }) {
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"
         >
-          <ArrowLeft size={20} color="#9CA3AF" />
+          <ArrowLeft size={20} color="#222226" />
         </button>
-        <h1 className="text-white text-lg font-bold">用户主页</h1>
+        <h1 className="text-ink text-lg font-bold">用户主页</h1>
         <div className="w-9" />
       </div>
 
@@ -31,7 +31,7 @@ export default function UserProfile({ userId, onBack, onNavigate }) {
           {/* Profile card */}
           <div className="flex flex-col items-center px-6 pb-6">
             <UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={72} />
-            <p className="text-white font-bold text-lg mt-3">{profile?.nickname || '—'}</p>
+            <p className="text-ink font-bold text-lg mt-3">{profile?.nickname || '—'}</p>
             <p className="text-gray-400 text-sm text-center mt-1">
               {profile?.bio || '这个人很懒，什么都没写～'}
             </p>
@@ -39,7 +39,7 @@ export default function UserProfile({ userId, onBack, onNavigate }) {
             {/* Stats */}
             <div className="flex gap-10 mt-5">
               <div className="flex flex-col items-center">
-                <span className="text-white font-bold text-lg">{profile?.post_count ?? posts.length}</span>
+                <span className="text-ink font-bold text-lg">{profile?.post_count ?? posts.length}</span>
                 <span className="text-gray-500 text-xs">帖子</span>
               </div>
             </div>
@@ -50,22 +50,14 @@ export default function UserProfile({ userId, onBack, onNavigate }) {
           <div className="h-px bg-gray-800 mx-4 mb-4" />
 
           {/* Posts */}
-          <div className="px-4">
-            <p className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-wide">
+          <div className="p-1.5 bg-gray-800 flex-1">
+            <p className="text-gray-400 text-xs font-bold p-2 ">
               全部帖子 ({posts.length})
             </p>
             {posts.length === 0 ? (
               <p className="text-gray-600 text-sm text-center py-10">还没有发布过帖子</p>
             ) : (
-              <div className="flex flex-col gap-3">
-                {posts.map(post => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    onClick={() => onNavigate({ screen: 'post', params: { postId: post.id } })}
-                  />
-                ))}
-              </div>
+              <Waterfall posts={posts} onNavigate={onNavigate} />
             )}
           </div>
         </>

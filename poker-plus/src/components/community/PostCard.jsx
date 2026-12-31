@@ -1,35 +1,33 @@
 import React from 'react';
-import { Heart, MessageCircle, Vote } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import UserAvatar from './UserAvatar';
-import { HandStrip } from '../../record/hand.tsx';
-import { when } from '../../record/ui.tsx';
+import { useLike } from '../../hooks/useLike';
+import { useAuth } from '../../contexts/AuthContext';
+import { HandCover } from '../../record/hand.tsx';
+import { toast } from '../../record/ui.tsx';
 
+const TINTS = [['#ffe9d6', '#7a3b0c'], ['#dff1ff', '#0d4a78'], ['#e6f6e3', '#1e5a23'], ['#fde4ee', '#8a1f4c'], ['#efe8ff', '#47308f']];
+const tint = (id) => TINTS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
+export const coverHeight = (p) => (p.hand ? (p.ask !== null || p.closed ? 232 : 200) : 150);
+
+/** 双列里的一张卡：先看牌，再看标题 */
 export default function PostCard({ post, onClick, onAvatarClick }) {
-  const { profile, type, title, body, hand, ask, tags, like_count, comment_count, vote_count, liked, listed, created } = post;
+  const { user } = useAuth();
+  const { profile, title, hand, listed, vote_count } = post;
+  const { liked, count, toggle } = useLike('post', post.id, post.like_count, post.liked);
+  const [bg, fg] = tint(post.id);
   return (
-    <a href={`/p/${post.id}`} onClick={(e) => { e.preventDefault(); onClick?.(); }}
-      className="block bg-felt-500 rounded-2xl overflow-hidden active:bg-felt-400 transition-colors">
-      <div className="px-4 pt-3.5 pb-3">
-        <div className="flex items-center gap-2.5 mb-2.5">
-          <span onClick={onAvatarClick ? (e) => { e.preventDefault(); e.stopPropagation(); onAvatarClick(); } : undefined}>
-            <UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={30} />
-          </span>
-          <span className="text-gray-200 text-sm font-bold truncate">{profile?.nickname || '匿名用户'}</span>
-          <span className="text-xs text-felt-muted shrink-0">{when(created)}{!listed && '，仅链接可见'}</span>
-          <span className="flex-1" />
-          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${type === 'replay' ? 'bg-blue-500/15 text-blue-300' : 'bg-emerald-500/15 text-emerald-300'}`}>{type === 'replay' ? '复盘' : '讨论'}</span>
-        </div>
-        <h3 className="text-white font-black text-[17px] leading-snug line-clamp-2">{title}</h3>
-        {body && <p className="text-gray-400 text-sm leading-relaxed line-clamp-2 mt-1">{body}</p>}
+    <article className="bg-white rounded-[10px] overflow-hidden">
+      <a href={`/p/${post.id}`} onClick={(e) => { e.preventDefault(); onClick?.(); }} className="block active:opacity-80">
+        {hand ? <HandCover post={post} height={coverHeight(post)} />
+          : <div className="flex items-center px-4 font-bold text-[19px] leading-snug" style={{ background: bg, color: fg, height: coverHeight(post) }}><span className="line-clamp-4">{title}</span></div>}
+        <h3 className="px-2.5 pt-2 text-[15px] leading-[1.4] font-semibold line-clamp-2">{hand ? title : post.body}</h3>
+      </a>
+      <div className="flex items-center gap-1.5 px-2.5 pt-1.5 pb-2.5 text-xs text-gray-500">
+        <button onClick={onAvatarClick} className="flex items-center gap-1.5 min-w-0 flex-1 min-h-[28px]"><UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={18} /><span className="truncate">{profile?.nickname || '匿名用户'}{!listed && '（仅链接）'}</span></button>
+        {vote_count > 0 && <span className="shrink-0">{vote_count} 票</span>}
+        <button aria-label="点赞" aria-pressed={liked} onClick={() => (user ? toggle() : toast('登录后才能点赞'))} className={`flex items-center gap-1 shrink-0 min-h-[28px] pl-1 ${liked ? 'text-brand' : ''}`}><Heart size={15} fill={liked ? 'currentColor' : 'none'} />{count || ''}</button>
       </div>
-      {hand && <HandStrip h={hand} ask={ask} />}
-      <div className="flex items-center gap-4 px-4 py-3 text-felt-muted text-[13px]">
-        {ask !== null && <span className="flex items-center gap-1.5 text-chip-gold font-bold"><Vote size={15} />{vote_count ? `${vote_count} 人投票，你怎么打？` : '来投第一票'}</span>}
-        {ask === null && (tags || []).slice(0, 2).map(t => <span key={t}>#{t}</span>)}
-        <span className="flex-1" />
-        <span className="flex items-center gap-1"><MessageCircle size={15} />{comment_count}</span>
-        <span className={`flex items-center gap-1 ${liked ? 'text-red-400' : ''}`}><Heart size={15} fill={liked ? 'currentColor' : 'none'} />{like_count}</span>
-      </div>
-    </a>
+    </article>
   );
 }

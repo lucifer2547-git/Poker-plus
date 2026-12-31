@@ -306,3 +306,12 @@ export const newHand = (o: Partial<Hand> & Pick<Hand, "players">): Hand => ({
 });
 /** 从翻牌开始记时的默认底池：每人投入加上没进翻牌的盲注 */
 export const flopPot = (inPos: string[], each: number, sb: number, bb: number) => round2(inPos.length * each + (inPos.includes("SB") ? 0 : sb) + (inPos.includes("BB") ? 0 : bb));
+
+/** 第 k 条街行动结束的位置（events 下标），没打到这条街返回 null */
+export function streetEnd(h: Hand, k: number): number | null {
+  const at = h.events.flatMap((e, i) => (e.t === "board" ? [i] : [])), first = h.startStreet === 1 ? 1 : 0; // at[j] 是进入第 j+1 条街的发牌
+  if (k < first || k > at.length) return null;
+  return k < at.length ? at[k] : h.events.length;
+}
+/** 只公开前 n 个行动：后面的行动、公共牌、对手底牌和输赢全部去掉 */
+export const cutHand = (h: Hand, n: number): Hand => ({ ...h, events: h.events.slice(0, n), winners: null, players: h.players.map((p) => (p.id === h.heroId ? p : { ...p, cards: [null, null] })) });

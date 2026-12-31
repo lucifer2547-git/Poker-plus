@@ -43,11 +43,11 @@ function PlayerRow({ player, calc, index, currencySymbol, onChange }) {
             onChange={(e) => onChange('name', e.target.value)}
             onBlur={() => setEditingName(false)}
             onKeyDown={(e) => e.key === 'Enter' && setEditingName(false)}
-            className="w-16 bg-gray-700 rounded-lg px-2 py-1 text-white text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-16 bg-gray-700 rounded-lg px-2 py-1 text-ink text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         ) : (
           <span
-            className="w-14 text-white font-bold text-xs cursor-pointer truncate shrink-0"
+            className="w-14 text-ink font-bold text-xs cursor-pointer truncate shrink-0"
             onClick={() => setEditingName(true)}
           >
             {player.name}
@@ -58,7 +58,7 @@ function PlayerRow({ player, calc, index, currencySymbol, onChange }) {
         <div className="flex items-center gap-1 flex-1 min-w-0">
           <button
             onClick={() => onChange('handsBought', String(Math.max(0, (Number(player.handsBought) || 0) - 1)))}
-            className="w-7 h-7 flex items-center justify-center rounded-lg bg-gray-700 text-gray-300 font-black text-base active:bg-gray-600 active:scale-90 transition-all shrink-0"
+            className="w-6 h-8 flex items-center justify-center rounded-lg bg-gray-700 text-gray-300 font-bold text-base active:bg-gray-600 active:scale-90 transition-all shrink-0"
           >−</button>
           <input
             type="number"
@@ -67,11 +67,11 @@ function PlayerRow({ player, calc, index, currencySymbol, onChange }) {
             placeholder="0"
             onChange={(e) => onChange('handsBought', e.target.value)}
             onFocus={(e) => e.target.select()}
-            className="w-0 flex-1 bg-gray-700 rounded-lg px-1 py-1.5 text-white font-bold text-sm text-center focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder-gray-600 [appearance:none] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="w-0 flex-1 bg-gray-700 rounded-lg px-0 py-1.5 text-ink font-bold text-sm text-center focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder-gray-600 [appearance:none] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <button
             onClick={() => onChange('handsBought', String((Number(player.handsBought) || 0) + 1))}
-            className="w-7 h-7 flex items-center justify-center rounded-lg bg-gray-700 text-gray-300 font-black text-base active:bg-gray-600 active:scale-90 transition-all shrink-0"
+            className="w-6 h-8 flex items-center justify-center rounded-lg bg-gray-700 text-gray-300 font-bold text-base active:bg-gray-600 active:scale-90 transition-all shrink-0"
           >+</button>
           <span className="text-[10px] text-gray-500 shrink-0">手</span>
         </div>
@@ -87,13 +87,13 @@ function PlayerRow({ player, calc, index, currencySymbol, onChange }) {
             placeholder="筹码"
             onChange={(e) => onChange('cashoutChips', e.target.value)}
             onFocus={(e) => e.target.select()}
-            className="w-0 flex-1 bg-gray-700 rounded-lg px-2 py-1.5 text-white font-bold text-sm text-center focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder-gray-600"
+            className="w-0 flex-1 bg-gray-700 rounded-lg px-2 py-1.5 text-ink font-bold text-sm text-center focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder-gray-600"
           />
           <span className="text-[10px] text-gray-500 shrink-0">码</span>
         </div>
 
         {/* 盈亏 */}
-        <span className={`text-sm font-black shrink-0 w-14 text-right ${profitColor}`}>
+        <span className={`text-sm font-bold shrink-0 w-14 text-right ${profitColor}`}>
           {hasData ? `${currencySymbol}${profitStr}` : '—'}
         </span>
       </div>
@@ -107,21 +107,21 @@ function SettlementCard({ summary, transfers, allFilled, currencySymbol }) {
 
   return (
     <div className="mx-3 mt-2 mb-6 bg-gray-800 rounded-2xl p-4">
-      <p className="text-xs text-gray-400 font-bold mb-3 uppercase tracking-wider">结算汇总</p>
+      <p className="text-xs text-gray-400 font-bold mb-3 ">结算汇总</p>
 
       {/* 三列数据 */}
       <div className="grid grid-cols-3 gap-2 mb-3">
         <div className="text-center">
           <p className="text-[10px] text-gray-500 mb-0.5">总买入</p>
-          <p className="text-base font-black text-white">{currencySymbol}{totalBuyInMoney}</p>
+          <p className="text-base font-bold text-ink">{currencySymbol}{totalBuyInMoney}</p>
         </div>
         <div className="text-center">
           <p className="text-[10px] text-gray-500 mb-0.5">总 Cashout</p>
-          <p className="text-base font-black text-white">{currencySymbol}{totalCashoutMoney.toFixed(0)}</p>
+          <p className="text-base font-bold text-ink">{currencySymbol}{totalCashoutMoney.toFixed(0)}</p>
         </div>
         <div className="text-center">
           <p className="text-[10px] text-gray-500 mb-0.5">筹码差额</p>
-          <p className={`text-base font-black ${isBalanced ? 'text-emerald-400' : 'text-orange-400'}`}>
+          <p className={`text-base font-bold ${isBalanced ? 'text-emerald-400' : 'text-orange-400'}`}>
             {chipsGap === 0 ? '0' : `${chipsGap > 0 ? '+' : ''}${chipsGap}`}
           </p>
         </div>
@@ -158,11 +158,11 @@ function SettlementCard({ summary, transfers, allFilled, currencySymbol }) {
               className="flex items-center justify-between py-2 px-3 bg-gray-700/60 rounded-xl"
             >
               <span className="text-sm">
-                <span className="text-white font-bold">{t.from}</span>
+                <span className="text-ink font-bold">{t.from}</span>
                 <span className="mx-2 text-gray-500">→</span>
-                <span className="text-white font-bold">{t.to}</span>
+                <span className="text-ink font-bold">{t.to}</span>
               </span>
-              <span className="text-emerald-400 font-black text-sm">{currencySymbol}{t.amount}</span>
+              <span className="text-emerald-400 font-bold text-sm">{currencySymbol}{t.amount}</span>
             </div>
           ))}
         </div>
@@ -188,7 +188,7 @@ function ResetConfirm({ onConfirm, onCancel }) {
         transition={{ type: 'spring', damping: 30, stiffness: 300 }}
         className="relative w-full max-w-md mx-auto bg-gray-900 rounded-t-3xl p-6"
       >
-        <p className="text-white font-black text-base mb-1.5 text-center">清空重置</p>
+        <p className="text-ink font-bold text-base mb-1.5 text-center">清空重置</p>
         <p className="text-gray-400 text-sm text-center mb-6">将清空所有玩家的手数和 Cashout 数据，局面设置保留</p>
         <div className="flex gap-3">
           <button
@@ -282,34 +282,34 @@ export default function TableLedgerScreen({ onBack }) {
   const currencySymbol = settings.currency === 'usd' ? '$' : '¥';
 
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 text-white pb-24 select-none">
+    <div className="flex flex-col min-h-screen bg-felt-700 text-ink pb-24 select-none">
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
         <button
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform"
         >
-          <ArrowLeft size={18} color="white" />
+          <ArrowLeft size={18} color="#222226" />
         </button>
-        <h1 className="text-xl font-black">牌桌记账</h1>
+        <h1 className="text-xl font-bold">牌桌记账</h1>
         <button
           onClick={() => setShowResetConfirm(true)}
           className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform"
         >
-          <RotateCcw size={16} color="#9CA3AF" />
+          <RotateCcw size={16} color="#55555c" />
         </button>
       </div>
 
       {/* ── 局面设置卡片 ── */}
       <div className="mx-3 mb-3 bg-gray-800 rounded-2xl p-4">
         {/* 人数 */}
-        <p className="text-xs text-gray-400 font-bold mb-2.5 uppercase tracking-wider">桌上人数</p>
+        <p className="text-xs text-gray-400 font-bold mb-2.5 ">桌上人数</p>
         <div className="flex gap-1.5 mb-4">
           {[4, 5, 6, 7, 8, 9, 10].map((n) => (
             <button
               key={n}
               onClick={() => setSettings((s) => ({ ...s, playerCount: n }))}
-              className={`w-9 h-9 rounded-xl text-sm font-black transition-colors active:scale-95 ${
+              className={`w-9 h-9 rounded-xl text-sm font-bold transition-colors active:scale-95 ${
                 settings.playerCount === n
                   ? 'bg-blue-600 text-white'
                   : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
@@ -330,7 +330,7 @@ export default function TableLedgerScreen({ onBack }) {
               value={settings.chipsPerHand}
               onChange={(e) => setSettings((s) => ({ ...s, chipsPerHand: Number(e.target.value) || 0 }))}
               onFocus={(e) => e.target.select()}
-              className="w-full bg-gray-700 rounded-xl px-3 py-2.5 text-white font-black text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full bg-gray-700 rounded-xl px-3 py-2.5 text-ink font-bold text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="100"
             />
           </div>
@@ -343,7 +343,7 @@ export default function TableLedgerScreen({ onBack }) {
               value={settings.moneyPerHand}
               onChange={(e) => setSettings((s) => ({ ...s, moneyPerHand: Number(e.target.value) || 0 }))}
               onFocus={(e) => e.target.select()}
-              className="w-full bg-gray-700 rounded-xl px-3 py-2.5 text-white font-black text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full bg-gray-700 rounded-xl px-3 py-2.5 text-ink font-bold text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="100"
             />
           </div>
@@ -353,7 +353,7 @@ export default function TableLedgerScreen({ onBack }) {
               <button
                 key={c}
                 onClick={() => setSettings((s) => ({ ...s, currency: c }))}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors active:scale-95 ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors active:scale-95 ${
                   settings.currency === c
                     ? 'bg-blue-600 text-white'
                     : 'bg-gray-700 text-gray-400 hover:bg-gray-600'

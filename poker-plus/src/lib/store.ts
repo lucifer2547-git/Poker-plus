@@ -50,6 +50,15 @@ async function commit(rs: Rec[]) {
 // ---- 读 ----
 export const mine = (s: S, kind: Rec["kind"]) => [...s.recs.values()].filter((r) => r.kind === kind && !r.deleted && r.owner === (s.user?.id ?? null));
 export const handsOf = (s: S) => mine(s, "hand").sort((a, b) => (b.data as Hand).playedAt - (a.data as Hand).playedAt);
+/** 文件夹就是牌局名；没起名字的自动名（如“12/30周三牌局”）算未归类，返回空 */
+export const folderOf = (h: Hand) => (!h.session || /^\d+\/\d+周.牌局$/.test(h.session) ? "" : h.session);
+/** 批量改牌谱：一次写盘、一次同步 */
+export async function patchHands(ids: string[], f: (h: Hand) => Partial<Hand>) {
+  const now = Date.now(); await commit(ids.map((id) => state.recs.get(id)).filter((r): r is Rec => !!r).map((r) => ({ ...r, data: { ...r.data, ...f(r.data) }, dirty: true, bad: false, updated: Math.max(now, r.updated + 1) }))); sync();
+}
+export async function removeMany(ids: string[], deleted = true) {
+  const now = Date.now(); await commit(ids.map((id) => state.recs.get(id)).filter((r): r is Rec => !!r).map((r) => ({ ...r, deleted, dirty: true, updated: Math.max(now, r.updated + 1) }))); sync();
+}
 export const pending = (s: S) => [...s.recs.values()].filter((r) => r.dirty && r.owner === s.user?.id && !r.bad).length;
 /** 属于某个已退出账号、仍留在本机的牌谱数 */
 export const parked = (s: S) => (s.user ? 0 : [...s.recs.values()].filter((r) => r.owner && !r.deleted && r.kind === "hand").length);

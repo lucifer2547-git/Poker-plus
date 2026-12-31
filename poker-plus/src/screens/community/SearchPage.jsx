@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { api } from '../../lib/api.ts';
 import { toast } from '../../record/ui.tsx';
-import PostCard from '../../components/community/PostCard';
+import Waterfall from '../../components/community/Waterfall';
 
 const TYPE_TABS = [
   { id: 'all',        label: '全部' },
@@ -42,7 +42,7 @@ export default function SearchPage({ onBack, onNavigate }) {
           onClick={onBack}
           className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform flex-shrink-0"
         >
-          <ArrowLeft size={20} color="#9CA3AF" />
+          <ArrowLeft size={20} color="#222226" />
         </button>
 
         <div className="flex-1 flex items-center bg-gray-800 rounded-full px-4 h-10">
@@ -51,7 +51,7 @@ export default function SearchPage({ onBack, onNavigate }) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="搜索帖子、标签..."
-            className="flex-1 bg-transparent text-white text-sm placeholder-gray-500 outline-none"
+            className="flex-1 bg-transparent text-ink text-base placeholder-gray-500 outline-none"
           />
           {query.length > 0 && (
             <button onClick={() => setQuery('')} className="ml-2">
@@ -79,7 +79,7 @@ export default function SearchPage({ onBack, onNavigate }) {
       </div>
 
       {/* Results */}
-      <main className="flex flex-col gap-3 px-4">
+      <main className="p-1.5 bg-gray-800 flex-1">
         {!searched ? (
           <div className="text-center py-20">
             <p className="text-gray-600 text-sm">输入关键词开始搜索</p>
@@ -93,14 +93,7 @@ export default function SearchPage({ onBack, onNavigate }) {
             <p className="text-gray-500 text-sm">没有找到「{query}」相关的帖子</p>
           </div>
         ) : (
-          results.map(post => (
-            <PostCard
-              key={post.id}
-              post={post}
-              onClick={() => onNavigate({ screen: 'post', params: { postId: post.id } })}
-              onAvatarClick={() => onNavigate({ screen: 'userProfile', params: { userId: post.user_id } })}
-            />
-          ))
+          <Waterfall posts={results} onNavigate={onNavigate} />
         )}
       </main>
     </div>
