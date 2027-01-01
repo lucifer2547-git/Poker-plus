@@ -20,7 +20,7 @@ export function Pc({ c, size = "m" }: { c: Card | null; size?: Size }) {
 export const Pcs = ({ cs, size }: { cs: (Card | null)[]; size?: Size }) => <span className="pcs">{cs.map((c, i) => <Pc key={i} c={c} size={size} />)}</span>;
 
 export function Bar({ title, right, onBack }: { title: ReactNode; right?: ReactNode; onBack?: () => void }) {
-  return <header className="bar"><button className="ib" aria-label="返回" onClick={onBack ?? (() => back())}><ChevronLeft /></button><h1>{title}</h1><div className="bar-r">{right}</div></header>;
+  return <header className="bar"><button className="ib" aria-label="返回" onClick={onBack ?? (() => back())}><ChevronLeft /></button>{title ? <h1>{title}</h1> : <span className="flex-1" />}<div className="bar-r">{right}</div></header>;
 }
 export function Sheet({ title, onClose, children}: { title: string; onClose: () => void; children: ReactNode }) {
   const r = useRef<HTMLDialogElement>(null);
@@ -59,7 +59,7 @@ export function Table({ h, s, onSeat, onCards, onBoard, onSwipe, showAll, swipeT
       const cards = <Pcs cs={show} size={me ? "m" : n > 7 ? "xs" : "s"} />;
       return <div key={p.id} className={`seat ${st.folded ? "folded" : ""} ${known ? "known" : ""} ${s.toAct === i ? "act" : ""} ${me ? "hero" : ""}`} style={{ left: `${50 + 40 * sq(Math.cos(a))}%`, top: `${50 + 41 * sq(Math.sin(a))}%` }}>
         {(!st.folded || known) && (onCards ? <button className="seat-c" onClick={() => onCards(i)} aria-label={`录入${me ? "我" : label(p)}的手牌`}>{cards}</button> : <span className="seat-c">{cards}</span>)}
-        <button className="seat-b" disabled={!onSeat} onClick={() => onSeat?.(i)} aria-label={s.toAct === i ? `轮到${label(p)}` : `跳到${label(p)}`}><span className="seat-n">{me ? `我 ${p.pos}` : label(p)}</span>{left !== null && <span className="seat-s">{fmt(left)}</span>}</button>
+        <button className="seat-b" disabled={!onSeat} onClick={() => onSeat?.(i)} aria-label={s.toAct === i ? `轮到${label(p)}` : `跳到${me ? `我 ${p.pos}` : label(p)}${left !== null ? ` ${fmt(left)}` : ""}`}><span className="seat-n">{me ? `我 ${p.pos}` : label(p)}</span>{left !== null && <span className="seat-s">{fmt(left)}</span>}</button>
         {st.last ? <span className={`tag k-${st.lastK}`}>{st.last}</span> : st.bet > 0 ? <span className="tag">{fmt(st.bet)}</span> : null}
         {i === btn && <span className="dealer" aria-label="按钮位">D</span>}
       </div>;
@@ -69,12 +69,12 @@ export function Table({ h, s, onSeat, onCards, onBoard, onSwipe, showAll, swipeT
 }
 
 /** 一张牌点一下。partial：允许只录看到的那一张。 */
-export function Picker({ need, used, onDone, onSkip, title, skipText, partial }: { need: number; used: Set<Card>; onDone: (c: Card[]) => void; onSkip?: () => void; title: ReactNode; skipText?: string; partial?: boolean }) {
+export function Picker({ need, used, onDone, onSkip, title, skipText, partial, partText }: { need: number; used: Set<Card>; onDone: (c: Card[]) => void; onSkip?: () => void; title: ReactNode; skipText?: string; partial?: boolean; partText?: string }) {
   const [cs, set] = useState<Card[]>([]);
   const pick = (c: Card) => { if (cs.includes(c)) return set(cs.filter((x) => x !== c)); const n = [...cs, c]; if (n.length === need) { set([]); onDone(n); } else set(n); };
   const rs = [...RANKS].reverse(); const part = partial && cs.length > 0;
   return <div className="picker">
-    <div className="picker-h"><b>{title}</b><span className="pcs">{Array.from({ length: need }, (_, i) => cs[i] ? <Pc key={i} c={cs[i]} size="s" /> : <span key={i} className={`pc s hole ${i === cs.length ? "next" : ""}`} />)}</span>{(onSkip || part) && <button className="link" onClick={() => (part ? onDone(cs) : onSkip!())}>{part ? "只录这张" : skipText ?? "跳过"}</button>}</div>
+    <div className="picker-h"><b>{title}</b><span className="pcs">{Array.from({ length: need }, (_, i) => cs[i] ? <Pc key={i} c={cs[i]} size="s" /> : <span key={i} className={`pc s hole ${i === cs.length ? "next" : ""}`} />)}</span>{(onSkip || part) && <button className="link" onClick={() => (part ? onDone(cs) : onSkip!())}>{part ? partText ?? "只录这张" : skipText ?? "跳过"}</button>}</div>
     <div className="grid52">{["s", "h", "d", "c"].map((su) => <div key={su} className={`suit su-${su}`}>{rs.map((r) => { const c = r + su; return <button key={c} className={cs.includes(c) ? "on" : ""} disabled={used.has(c)} onClick={() => pick(c)} aria-label={SN[su] + rankLabel(c)} aria-pressed={cs.includes(c)}><b>{rankLabel(c)}</b><i aria-hidden>{SUIT_CHAR[su]}</i></button>; })}</div>)}</div>
   </div>;
 }
@@ -97,10 +97,10 @@ export function lines(h: Hand, upto = h.events.length): Line[] {
 /** 按街分列的气泡牌谱：左边对手，右边是我。连续弃牌合成一行。 */
 export function Columns({ h, upto, step, onStep, end }: { h: Hand; upto?: number; step?: number; onStep?: (i: number) => void; end?: ReactNode }) {
   const ls = lines(h, upto), last = ls.length - 1;
-  return <div className="cols" role="list">{ls.map((l, k) => {
+  return <div className="cols" tabIndex={onStep ? undefined : 0} role="region" aria-label="每条街的行动">{ls.map((l, k) => {
     type G = { folds?: string[]; i: number; a?: Line["acts"][0] }; const gs: G[] = [];
     for (const a of l.acts) { const last = gs[gs.length - 1]; if (a.k === "fold" && !a.hero) last?.folds ? (last.folds.push(a.who), (last.i = a.i)) : gs.push({ folds: [a.who], i: a.i }); else gs.push({ i: a.i, a }); }
-    return <section className="col" role="listitem" key={k}><header><h3>{STREETS[l.street]}</h3><b>{fmt(l.pot)}</b>{l.board.length > 0 && <Pcs cs={l.board} size="xs" />}</header>
+    return <section className="col" aria-label={STREETS[l.street]} key={k}><header><h2>{STREETS[l.street]}</h2><b>{fmt(l.pot)}</b>{l.board.length > 0 && <Pcs cs={l.board} size="xs" />}</header>
       {gs.map((g) => { const on = step === g.i ? "on" : ""; const P = onStep ? "button" : "div"; const cl = onStep && { onClick: () => onStep(g.i) };
         if (g.folds) return <P key={g.i} className={`folds ${on}`} {...cl}>{g.folds.length > 2 ? `${g.folds.length} 人` : g.folds.join(" ")} 弃牌</P>;
         const a = g.a!; const [verb, amt] = a.text.split(" ");
@@ -112,6 +112,12 @@ export function Columns({ h, upto, step, onStep, end }: { h: Hand; upto?: number
 export function ResultText({ h }: { h: Hand }) {
   const r = settle(h), hi = heroIndex(h); if (h.brief || !r.done) return null; const main = r.pots.filter((p) => !p.refund);
   return <div className="res">{main.map((p, k) => <p key={k}>{main.length > 1 ? (k ? `边池 ${k}：` : "主池：") : ""}{p.winners!.map((i) => (i === hi ? "我" : label(h.players[i])) + (r.names[i] && p.eligible.length > 1 ? `（${r.names[i]}）` : "")).join("、")}{p.winners!.length > 1 ? " 平分 " : " 赢下 "}<b>{fmt(p.amount)}</b></p>)}</div>;
+}
+
+/** 从 0 开始的累计曲线 */
+export function Curve({ title, line: L }: { title: string; line: number[] }) {
+  const lo = Math.min(...L), hi = Math.max(...L), sp = hi - lo || 1, X = (i: number) => (i / Math.max(1, L.length - 1)) * 320, Y = (v: number) => 8 + (1 - (v - lo) / sp) * 104;
+  return <figure className="curve"><figcaption>{title}</figcaption><svg viewBox="0 0 320 120" preserveAspectRatio="none" role="img" aria-label={`从 0 到 ${money(L[L.length - 1])}，最高 ${money(hi)}，最低 ${money(lo)}`}><line x1="0" x2="320" y1={Y(0)} y2={Y(0)} className="zero" /><polyline points={L.map((v, i) => `${X(i)},${Y(v)}`).join(" ")} /></svg><p><span>最高 {money(hi)}</span><span>最低 {money(lo)}</span></p></figure>;
 }
 
 export function Num({ label: l, value, onChange, hint, ...p }: { label: string; value: string; onChange: (v: string) => void; hint?: string; placeholder?: string }) {

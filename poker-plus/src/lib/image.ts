@@ -6,10 +6,10 @@ import { lines } from "../record/ui.tsx";
 import { choices } from "./describe.ts";
 
 const W = 1080, P = 72;
-const C = { bg: "#ffffff", felt: "#e11d3f", ink: "#ffffff", card: "#ffffff", chip: "#ff2442", text: "#222226", mute: "#8a8a92", s: "#1b2433", h: "#d3303a", d: "#1f63c9", c: "#17803d" } as Record<string, string>;
+const C = { bg: "#ffffff", felt: "#e11d3f", ink: "#ffffff", card: "#ffffff", chip: "#e6173a", text: "#222226", mute: "#66666e", s: "#1b2433", h: "#d3303a", d: "#1f63c9", c: "#17803d" } as Record<string, string>;
 const F = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif', N = '"Barlow Condensed",' + F;
 
-const BB = '"Bebas Neue",' + N, brand = (g: CanvasRenderingContext2D) => { const b = g.createLinearGradient(P, 0, P + 230, 0); b.addColorStop(0, "#222226"); b.addColorStop(1, "#ff2442"); return b; };
+const BB = '"Bebas Neue",' + N, brand = (g: CanvasRenderingContext2D) => { const b = g.createLinearGradient(P, 0, P + 230, 0); b.addColorStop(0, "#222226"); b.addColorStop(1, "#e6173a"); return b; };
 export async function shareImage(h: Hand, o: { title: string; ask: number | null; cut: number | null; url?: string; nick?: string }): Promise<HTMLCanvasElement> {
   await Promise.all([document.fonts?.load(`400 60px "Bebas Neue"`), document.fonts?.load(`600 60px "Barlow Condensed"`), document.fonts?.load(`700 60px "Barlow Condensed"`)]).catch(() => {});
   const cv = document.createElement("canvas"); cv.width = W; cv.height = 4000; const g = cv.getContext("2d")!;
@@ -19,7 +19,7 @@ export async function shareImage(h: Hand, o: { title: string; ask: number | null
     const hh = w * 1.36; if (!isCard(c)) { rr(x, y, w, hh, w * 0.12, "#ffffff2b"); return; }
     rr(x, y, w, hh, w * 0.12, C.card); g.fillStyle = C[c[1]]; g.textAlign = "center"; font(w * 0.72, 700, N); g.fillText(rankLabel(c), x + w / 2, y + hh * 0.5); font(w * 0.5, 400, "serif"); g.fillText(SUIT_CHAR[c[1]] + "\uFE0E", x + w / 2, y + hh * 0.9); g.textAlign = "left";
   };
-  const wrap = (t: string, max: number) => { const out: string[] = []; let l = ""; for (const ch of t) { if (g.measureText(l + ch).width > max && l) { out.push(l); l = ch; } else l += ch; } if (l) out.push(l); return out; };
+  const wrap = (t: string, max: number) => { const out: string[] = []; let l = ""; for (const ch of t) { if (g.measureText(l + ch).width > max && l) { const k = /[，。？！、）：；”?!,.)]/.test(ch) && l.length > 1 ? l.length - 1 : l.length; out.push(l.slice(0, k)); l = l.slice(k) + ch; } else l += ch; } if (l) out.push(l); return out; };
 
   const upto = o.cut ?? h.events.length, s = stateAt(h, upto), hi = heroIndex(h), hero = h.players[hi];
   g.fillStyle = C.bg; g.fillRect(0, 0, W, 4000);

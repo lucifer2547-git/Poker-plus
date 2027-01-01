@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Flag, Link2, Loader2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ChevronLeft, Flag, Link2, Loader2, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { usePost } from '../../hooks/usePost';
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from '../../components/community/UserAvatar';
@@ -45,20 +45,20 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
     </div>
   );
   return (
-    <div className="flex flex-col min-h-screen bg-white" style={{ paddingBottom: 'calc(84px + env(safe-area-inset-bottom))' }}>
-      <header className="sticky top-0 z-20 bg-white flex items-center h-[54px] pr-1.5" style={{ marginTop: 'env(safe-area-inset-top)' }}>
-        <button aria-label="返回" onClick={onBack} className="w-11 h-11 flex items-center justify-center"><ArrowLeft size={23} /></button>
-        <button className="flex items-center gap-2.5 flex-1 min-w-0" onClick={() => onNavigate({ screen: 'userProfile', params: { userId: post.user_id } })}>
+    <main className="flex flex-col min-h-screen bg-white" style={{ paddingBottom: 'calc(84px + env(safe-area-inset-bottom))' }}>
+      <div className="sticky top-0 z-20 bg-white flex items-center h-[54px] pr-1.5" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <button aria-label="返回" onClick={onBack} className="w-11 h-11 flex items-center justify-center"><ChevronLeft size={25} aria-hidden /></button>
+        <button className="flex items-center gap-2.5 flex-1 min-w-0 min-h-[44px]" onClick={() => onNavigate({ screen: 'userProfile', params: { userId: post.user_id } })}>
           <UserAvatar nickname={post.profile?.nickname} avatarUrl={post.profile?.avatar_url} size={34} /><span className="font-semibold text-[15px] truncate">{post.profile?.nickname}</span>
         </button>
         <button aria-label="更多" onClick={() => setOpen('menu')} className="w-11 h-11 flex items-center justify-center"><MoreHorizontal size={23} /></button>
-      </header>
+      </div>
 
       {post.hand ? <PostHand post={post} vote={vote} castVote={castVote} reveal={reveal}>{text}</PostHand> : text}
 
       <div className="px-4">
         <div className="h-px bg-gray-700 my-4" />
-        <h2 className="text-[14px] text-gray-400 mb-1">{total ? `共 ${total} 条评论` : '评论'}</h2>
+        <h2 className="text-[15px] font-semibold mb-1">{total ? `共 ${total} 条评论` : '评论'}</h2>
         {!total ? <p className="text-gray-500 text-sm text-center py-10">还没有人评论，说说你会怎么打</p>
           : comments.map(c => <CommentThread key={c.id} comment={c} onReply={setReplyTo} onDelete={(id) => deleteComment(id).catch(e => toast(e.message))} onNeedAuth={needAuth} />)}
       </div>
@@ -72,6 +72,6 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
         {post.can_delete && <button className="text-brand" onClick={remove}><Trash2 />删除帖子</button>}
         {!own && <button onClick={() => setOpen(isLoggedIn ? 'report' : 'auth')}><Flag />举报</button>}
       </div></Sheet>}
-    </div>
+    </main>
   );
 }

@@ -69,9 +69,9 @@ export function PostHand({ post, vote, castVote, reveal, children }: { post: any
     {!h.brief && <Columns h={h} upto={upto} end={post.closed && !own ? <span>后面的行动<br />楼主还没公布</span> : undefined} />}
     {children}
     <div className="phand-in">{cut === null && <ResultText h={h} />}
-      {askAt !== null && <section className="vote"><h3>{voted ? "大家会怎么打" : "轮到你了，怎么打？"}</h3>
+      {askAt !== null && <section className="vote"><h2>{voted ? (total ? "大家会怎么打" : "还没有人投票") : "轮到你了，怎么打？"}</h2>
         {!voted ? <div className="vote-b">{cho.map((c) => <button key={c.k} className="btn" onClick={() => castVote(c.k).catch((e) => toast(e.message))}>{c.t}</button>)}</div>
-          : <><div className="bars">{cho.map((c) => { const n = vote.counts[c.k] ?? 0, pc = total ? Math.round((n / total) * 100) : 0; return <div key={c.k} className={vote.mine === c.k ? "mine" : ""}><i style={{ transform: `scaleX(${pc / 100})` }} /><span>{c.t}{vote.mine === c.k && "（我选的）"}{real?.t === "act" && real.k === c.k && "（楼主实际打法）"}</span><b>{pc}%</b></div>; })}</div><p className="mute">{total} 人投票{!own && post.closed && "，楼主公布后续时会通知你"}</p></>}</section>}
+          : <><div className="bars">{cho.map((c) => { const n = vote.counts[c.k] ?? 0, pc = total ? Math.round((n / total) * 100) : 0; return <div key={c.k} className={vote.mine === c.k ? "mine" : ""}><i style={{ transform: `scaleX(${pc / 100})` }} /><span>{c.t}{vote.mine === c.k && "（我选的）"}{real?.t === "act" && real.k === c.k && "（楼主实际打法）"}</span>{total > 0 && <b>{pc}%</b>}</div>; })}</div>{(total > 0 || (!own && post.closed)) && <p className="mute">{total} 人投票{!own && post.closed && "，楼主公布后续时会通知你"}</p>}</>}</section>}
       {own && post.closed && <div className="own"><p><b>别人只能看到{st}</b>后面的行动还没公开。</p><div className="two"><button className="btn" onClick={() => setAll(!all)}>{all ? "看别人看到的" : "看完整的"}</button><button className="btn pri" onClick={open}>公布后续</button></div></div>}
       {!h.brief && <button className="btn" onClick={() => setPlay(true)}><Play aria-hidden fill="currentColor" />{cut === null ? "播放动画" : `播放到${st}`}</button>}</div>
     {play && <ReplayPlayer savedGame={toGame(h, upto)} onClose={() => setPlay(false)} />}</div>;

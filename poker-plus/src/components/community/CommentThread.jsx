@@ -21,19 +21,19 @@ function CommentBubble({ comment, onReply, onDelete, onNeedAuth, isReply = false
       <UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={isReply ? 26 : 32} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
-          <span className="text-ink text-xs font-bold">{profile?.nickname}</span>
-          <span className="text-gray-500 text-[11px]">{relativeTime(created_at)}</span>
+          <span className="text-gray-400 text-[13px]">{profile?.nickname}</span>
+          <span className="text-gray-500 text-xs">{relativeTime(created_at)}</span>
         </div>
-        <p className="text-gray-200 text-sm leading-relaxed break-words">{content}</p>
-        <div className="flex items-center gap-4 mt-2">
+        <p className="text-ink text-[15px] leading-relaxed break-words">{content}</p>
+        <div className="flex items-center gap-2 -mb-2">
           <LikeButton targetType="comment" targetId={id} initialCount={like_count} initialLiked={comment.liked} onNeedAuth={onNeedAuth} small />
           <button
             onClick={() => onReply?.({ id, nickname: profile?.nickname })}
-            className="text-[11px] text-gray-500 hover:text-blue-400 transition-colors"
+            className="text-[13px] text-gray-500 min-h-[40px] px-2"
           >
             回复
           </button>
-          {comment.can_delete && <button onClick={() => onDelete?.(id)} className="text-[11px] text-gray-500">删除</button>}
+          {comment.can_delete && <button onClick={() => onDelete?.(id)} className="text-[13px] text-gray-500 min-h-[40px] px-2">删除</button>}
         </div>
       </div>
     </div>
@@ -66,7 +66,7 @@ export default function CommentThread({ comment, onReply, onDelete, onNeedAuth }
           {replies.length > PREVIEW && (
             <button
               onClick={() => setExpanded(v => !v)}
-              className="flex items-center gap-1 text-blue-400 text-xs font-bold mt-3 hover:text-blue-300 transition-colors"
+              className="flex items-center gap-1 text-tag text-[13px] font-semibold min-h-[40px]"
             >
               {expanded
                 ? <><ChevronUp size={13} />收起回复</>

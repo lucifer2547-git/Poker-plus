@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowLeft, Heart, MessageCircle, MessageSquare, CheckCheck, Eye } from 'lucide-react';
+import { Heart, MessageCircle, MessageSquare, Eye } from 'lucide-react';
 import { useNotifications } from '../../hooks/useNotifications';
 import UserAvatar from '../../components/community/UserAvatar';
+import { Bar } from '../../record/ui.tsx';
 
 function relativeTime(iso) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -27,40 +28,12 @@ export default function NotificationsPage({ onBack, onNavigate }) {
   const { notifications, loading, unreadCount, markAllRead } = useNotifications();
 
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
-        <button
-          onClick={onBack}
-          className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"
-        >
-          <ArrowLeft size={20} color="#222226" />
-        </button>
-        <h1 className="text-ink text-lg font-bold">通知</h1>
-        {unreadCount > 0 ? (
-          <button
-            onClick={markAllRead}
-            className="flex items-center gap-1 text-blue-400 text-xs active:opacity-70"
-          >
-            <CheckCheck size={14} />
-            全部已读
-          </button>
-        ) : (
-          <div className="w-16" />
-        )}
-      </div>
-
-      {/* List */}
+    <main className="rec flex flex-col min-h-screen pb-24">
+      <Bar title="通知" onBack={onBack} right={unreadCount > 0 && <button className="link" onClick={markAllRead}>全部已读</button>} />
       <div className="flex flex-col">
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : notifications.length === 0 ? (
-          <div className="text-center py-24">
-            <p className="text-gray-600 text-sm">暂无通知</p>
-          </div>
-        ) : (
+        {loading ? <div className="px-4" role="status" aria-label="加载中">{[0, 1, 2].map(i => <div key={i} className="skel h-16 mb-3" style={{ backgroundColor: '#f5f5f7' }} />)}</div>
+        : notifications.length === 0 ? <p className="text-center py-20 px-6 text-gray-500 text-[15px]">还没有通知。有人点赞、评论你的帖子，会出现在这里。</p>
+        : (
           notifications.map(n => (
             <button
               key={n.id}
@@ -79,25 +52,25 @@ export default function NotificationsPage({ onBack, onNavigate }) {
 
               {/* Content */}
               <div className="flex-1 min-w-0">
-                <p className="text-ink text-sm leading-snug">
+                <p className="text-ink text-[15px] leading-snug">
                   <span className="font-bold">{n.actor?.nickname}</span>
                   {' '}
                   <span className="text-gray-300">{n.message}</span>
                 </p>
                 {n.target?.title && (
-                  <p className="text-gray-500 text-xs mt-0.5 truncate">「{n.target.title}」</p>
+                  <p className="text-gray-500 text-[13px] mt-0.5 truncate">{n.target.title}</p>
                 )}
-                <p className="text-gray-600 text-[11px] mt-1">{relativeTime(n.created_at)}</p>
+                <p className="text-gray-500 text-xs mt-1">{relativeTime(n.created_at)}</p>
               </div>
 
               {/* Unread dot */}
               {!n.is_read && (
-                <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1.5" />
+                <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1.5" role="img" aria-label="未读" />
               )}
             </button>
           ))
         )}
       </div>
-    </div>
+    </main>
   );
 }

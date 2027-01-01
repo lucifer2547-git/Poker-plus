@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, X, Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { checkPost } from '../../utils/contentFilter';
 import { api } from '../../lib/api.ts';
 import { nav } from '../../lib/router.ts';
-import { toast } from '../../record/ui.tsx';
+import { Bar, toast } from '../../record/ui.tsx';
 import { ls, uid } from '../../lib/store.ts';
 
 const MAX_TAGS = 5;
@@ -58,105 +58,19 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
     }
   };
 
-  const charCount = (max, cur) => (
-    <span className={`text-[10px] ${cur > max * 0.9 ? 'text-amber-400' : 'text-gray-600'}`}>
-      {cur}/{max}
-    </span>
-  );
+  const count = (max, cur) => cur > max * 0.8 && <small>{cur}/{max}</small>; // 快写满才提示
 
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
-        <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 active:scale-95 transition-transform">
-          <ArrowLeft size={18} color="#222226" />
-        </button>
-        <h1 className="text-ink font-bold text-lg">{isEditing ? '编辑帖子' : '发起讨论'}</h1>
-        <button
-          onClick={handleSubmit}
-          disabled={submitting}
-          className={`px-5 py-2 rounded-full font-bold text-sm transition-all active:scale-95 ${
-            submitting ? 'bg-gray-800 text-gray-600' : 'bg-blue-600 text-white'
-          }`}
-        >
-          {submitting ? <Loader2 size={14} className="animate-spin" /> : (isEditing ? '保存' : '发布')}
-        </button>
+    <main className="rec page">
+      <Bar title={isEditing ? '编辑帖子' : '发起讨论'} onBack={onBack} right={<button className="btn pri btn-s" disabled={submitting} onClick={handleSubmit}>{submitting ? (isEditing ? '保存中…' : '发布中…') : isEditing ? '保存' : '发布'}</button>} />
+      {error && <p className="err" role="alert">{error}</p>}
+      <label className="field"><span>标题</span><input autoComplete="off" value={title} onChange={e => setTitle(e.target.value)} placeholder="一句话说清想聊什么" maxLength={100} />{count(100, title.length)}</label>
+      <label className="field"><span>正文{type !== 'discussion' && '（选填）'}</span><textarea value={body} onChange={e => setBody(e.target.value)} placeholder={type === 'discussion' ? '详细说说你的问题或想法…' : '补充这手牌的背景和你的思考…'} maxLength={5000} rows={7} />{count(5000, body.length)}</label>
+      <div className="field">
+        <label htmlFor="cp-tag" className="mute">标签（最多 {MAX_TAGS} 个，选填）</label>
+        {tags.length > 0 && <div className="picks">{tags.map(tag => <button key={tag} type="button" aria-label={`删掉标签 ${tag}`} onClick={() => removeTag(tag)} className="inline-flex items-center gap-1.5">#{tag}<X size={15} aria-hidden /></button>)}</div>}
+        {tags.length < MAX_TAGS && <div className="mkf"><input id="cp-tag" autoComplete="off" enterKeyHint="done" maxLength={20} value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), addTag())} placeholder="比如：翻牌圈" /><button type="button" className="btn" disabled={!tagInput.trim()} onClick={addTag}>添加</button></div>}
       </div>
-
-      <div className="px-4 flex flex-col gap-4">
-        {/* 标题 */}
-        <div>
-          <div className="flex justify-between items-center mb-1.5">
-            <label className="text-gray-400 text-xs font-bold ">标题</label>
-            {charCount(100, title.length)}
-          </div>
-          <input
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            placeholder="简短描述这手牌或讨论主题…"
-            maxLength={100}
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl px-4 py-3 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
-          />
-        </div>
-
-        {/* 正文 */}
-        <div>
-          <div className="flex justify-between items-center mb-1.5">
-            <label className="text-gray-400 text-xs font-bold ">
-              正文{type === 'discussion' ? '（必填）' : '（选填）'}
-            </label>
-            {charCount(5000, body.length)}
-          </div>
-          <textarea
-            value={body}
-            onChange={e => setBody(e.target.value)}
-            placeholder={type === 'discussion'
-              ? '详细说说你的问题或想法…'
-              : '补充描述这手牌的背景和你的思考…'
-            }
-            maxLength={5000}
-            rows={6}
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl px-4 py-3 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600 resize-none leading-relaxed"
-          />
-        </div>
-
-        {/* 标签 */}
-        <div>
-          <label className="text-gray-400 text-xs font-bold  mb-1.5 block">
-            标签（最多 {MAX_TAGS} 个）
-          </label>
-          <div className="flex flex-wrap gap-2 mb-2">
-            {tags.map(tag => (
-              <span key={tag} className="flex items-center gap-1 text-xs bg-gray-800 text-gray-300 px-3 py-1.5 rounded-full">
-                #{tag}
-                <button onClick={() => removeTag(tag)}>
-                  <X size={11} className="text-gray-500 hover:text-ink" />
-                </button>
-              </span>
-            ))}
-          </div>
-          {tags.length < MAX_TAGS && (
-            <div className="flex gap-2">
-              <input
-                value={tagInput}
-                onChange={e => setTagInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                placeholder="添加标签（回车确认）"
-                className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
-              />
-              <button onClick={addTag} className="px-4 py-2 bg-gray-800 text-gray-400 rounded-xl text-sm font-bold">
-                添加
-              </button>
-            </div>
-          )}
-        </div>
-
-        {error && (
-          <div className="bg-blue-900 border border-blue-900 rounded-xl px-4 py-3">
-            <p className="text-red-400 text-sm">{error}</p>
-          </div>
-        )}
-      </div>
-    </div>
+    </main>
   );
 }

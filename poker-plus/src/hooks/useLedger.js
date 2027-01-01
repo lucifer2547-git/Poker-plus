@@ -7,8 +7,8 @@ export function useLedger() {
   const records = useMemo(() => mine(store, 'ledger').map(r => ({ ...r.data, id: r.id }))
     .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))), [store]);
   const loading = !store.ready, error = null;
-  const withProfit = ({ id, ...r }) => ({ ...r, profit: r.cashOut - r.buyIn });
-  const addRecord = (r) => save('ledger', { ...withProfit(r), createdAt: new Date().toISOString() });
+  const withProfit = ({ id, ...r }) => ({ ...r, profit: Math.round((r.cashOut - r.buyIn) * 100) / 100 });
+  const addRecord = (r) => save('ledger', { createdAt: new Date().toISOString(), ...withProfit(r) });
   const updateRecord = (id, data) => { const old = records.find(r => r.id === id); return old && save('ledger', withProfit({ ...old, ...data }), id); };
   const deleteRecord = (id) => remove(id);
 

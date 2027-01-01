@@ -21,7 +21,7 @@ def main():
     btn('翻牌',True).click(); p.wait_for_timeout(200); assert '过牌' in p.inner_text('.panel'); btn('恢复').click(); p.wait_for_timeout(200); assert p.locator('.show').is_visible(); ok('点进度条回到某条街，还能恢复')
     # 滑动
     # 未登录分享 -> 注册 -> 自动接着分享
-    btn('保存并分享').click(); p.wait_for_selector('.share-img img'); btn('发到社区').click(); p.wait_for_url('**/login'); p.get_by_text('立即注册').click(); p.locator('input[type=email]').fill(mail); p.locator('input[type=password]').fill('password1'); p.locator('form button[type=submit]').click(); p.wait_for_selector('.share-img img'); btn('发到社区').click(); p.wait_for_url('**/p/*'); purl=p.url; ok('未登录分享，注册后自动接着分享')
+    btn('保存并分享').click(); p.wait_for_selector('.share-img img'); btn('发到社区').click(); p.wait_for_url('**/login'); p.get_by_role('button',name='去注册').click(); p.locator('input[type=email]').fill(mail); p.locator('input[type=password]').fill('password1'); p.locator('form button[type=submit]').click(); p.wait_for_selector('.share-img img'); btn('发到社区').click(); p.wait_for_url('**/p/*'); purl=p.url; ok('未登录分享，注册后自动接着分享')
     p.goto(B); p.locator('.hrow a').first.click(); btn('分享这手牌').click(); p.wait_for_timeout(900); open(f'{O}/share.png','wb').write(base64.b64decode(p.locator('.share-img img').get_attribute('src').split(',')[1])); p.keyboard.press('Escape')
     # 游客：看不到没公布的部分，投票也不解锁，楼主公布后才看到
     g=watch(b.new_context(viewport=M,device_scale_factor=2).new_page()); raw=[]; g.on('response',lambda r: raw.append(r) if '/api/posts/' in r.url else None); g.goto(purl); g.wait_for_selector('.vote')

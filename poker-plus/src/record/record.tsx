@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, CloudOff, Delete, Folder, Keyboard, ListChecks, RefreshCw, Share2, Star, Undo2, Users, Zap } from "lucide-react";
+import { Check, ChevronRight, CloudOff, Delete, Folder, Keyboard, ListChecks, RefreshCw, Share2, Star, Undo2, Users, X, Zap } from "lucide-react";
 import { ask, DEMO } from "../lib/api.ts";
 import { isCard, type Card } from "../../shared/cards.ts";
 import { STREETS, flopPot, fmt, heroIndex, label, legal, newHand, positions, postflopOrder, round2, settle, skipTo, stateAt, usedCards, type Act, type Ev, type Hand } from "../../shared/hand.ts";
@@ -199,7 +199,7 @@ export function Play() {
     busy.current = false; up({ id: uid(), hand: nh, marks: [] }); setPick(null); toast("已保存，按钮顺移一位");
   };
   const who = (i: number) => (i === hi ? "我" : label(h.players[i])), need = s.street === 0 ? 3 : 1, ended = s.phase === "showdown" || s.phase === "folded"; const edit = d.hand.players[pick ?? 0];
-  return <main className="rec play"><header className="ph"><button className="ib" aria-label="退出，草稿会保留" onClick={() => back("/")}>✕</button>
+  return <main className="rec play"><h1 className="sr-only">记牌</h1><header className="ph"><button className="ib" aria-label="退出，草稿会保留" onClick={() => back("/")}><X /></button>
       <ol className="steps">{STREETS.map((t, k) => <li key={t} className={k === s.street ? "now" : k < s.street ? "done" : ""}><button disabled={k > s.street || k < h.startStreet || !h.events.length} onClick={() => goStreet(k)}><i />{t}</button></li>)}</ol>
       <button className="ib" aria-label="撤销一步" disabled={!h.events.length} onClick={undo}><Undo2 /></button></header>
     <Table h={h} s={s} onSeat={jump} onCards={(i) => { setBd(null); setPick(i); }} onBoard={(i) => { setPick(null); setBd(i); }} showAll onSwipe={l && !pad && pick === null && bd === null ? (x) => (x === "r" ? act(l.canCheck ? "check" : "call") : l.canCheck ? toast("可以过牌，不用弃") : act("fold")) : undefined} swipeText={["弃牌", l?.canCheck ? "过牌" : "跟注"]} />
@@ -221,7 +221,7 @@ function Actions({ h, s, l, actor, act, pad, setPad, heroAsk }: { h: Hand; s: Re
       <p className={`pad-t ${pad.v && !ok ? "err" : ""}`}>{high ? `筹码不够，最多 ${fmt(l.maxTo!)}` : pad.mode === "allin" ? "填这一轮他总共推了多少" : `最少 ${fmt(l.minTo)}`}</p><div className="two"><button className="btn" onClick={() => setPad(null)}>返回</button><button className="btn gold" disabled={!ok} onClick={() => act(pad.mode === "allin" || v === l.maxTo ? "allin" : "raise", v)}>确定</button></div></div>;
   }
   return <div className="acts"><div className="acts-h"><b>{actor}</b><span>{l.toCall > 0 ? `要跟 ${fmt(l.toCall)}` : "可以过牌"}</span>{heroAsk && <button className="link" onClick={heroAsk}>录我的手牌</button>}</div>
-    {l.canRaise ? <div className="chips" role="group" aria-label={verb}>{z.map((x) => <button key={x.to} className="chip" onClick={() => act("raise", x.to)} aria-label={`${verb} ${fmt(x.to)}`}><b>{fmt(x.to)}</b><small>{x.l}</small></button>)}<button className="chip ghost" onClick={() => setPad({ mode: "raise", v: "" })}><b>…</b><small>自定</small></button><button className="chip red" onClick={allin}><b>{l.maxTo === null ? "All in" : fmt(l.maxTo)}</b><small>全下</small></button></div> : <p className="mute cant">这里只能跟注或弃牌</p>}
+    {l.canRaise ? <div className="chips" role="group" aria-label={verb}>{z.map((x) => <button key={x.to} className="chip" onClick={() => act("raise", x.to)} aria-label={`${verb} ${fmt(x.to)} ${x.l}`}><b>{fmt(x.to)}</b><small>{x.l}</small></button>)}<button className="chip ghost" onClick={() => setPad({ mode: "raise", v: "" })}><b>…</b><small>自定</small></button><button className="chip red" onClick={allin}><b>{l.maxTo === null ? "All in" : fmt(l.maxTo)}</b><small>全下</small></button></div> : <p className="mute cant">这里只能跟注或弃牌</p>}
     <div className="two">{!l.canCheck && <button className="btn fold" onClick={() => act("fold")}>弃牌</button>}<button className="btn call" onClick={() => act(l.canCheck ? "check" : "call")}>{l.canCheck ? "过牌" : `跟注 ${fmt(l.toCall)}`}</button></div>
     {h.events.length < 3 && <p className="tip">点后面的人名，中间的人自动{l.toCall > 0 ? "弃牌" : "过牌"}。点牌背可以录他的牌。</p>}</div>;
 }

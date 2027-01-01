@@ -1,67 +1,19 @@
 import React from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { useUserPosts } from '../../hooks/useUserPosts';
 import UserAvatar from '../../components/community/UserAvatar';
-import Waterfall from '../../components/community/Waterfall';
+import PostList from '../../components/community/PostList';
+import { Bar } from '../../record/ui.tsx';
 
 export default function UserProfile({ userId, onBack, onNavigate }) {
   const { profile, posts, loading } = useUserPosts(userId);
-
-
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
-        <button
-          onClick={onBack}
-          className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform"
-        >
-          <ArrowLeft size={20} color="#222226" />
-        </button>
-        <h1 className="text-ink text-lg font-bold">用户主页</h1>
-        <div className="w-9" />
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-24">
-          <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-        </div>
-      ) : (
-        <>
-          {/* Profile card */}
-          <div className="flex flex-col items-center px-6 pb-6">
-            <UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={72} />
-            <p className="text-ink font-bold text-lg mt-3">{profile?.nickname || '—'}</p>
-            <p className="text-gray-400 text-sm text-center mt-1">
-              {profile?.bio || '这个人很懒，什么都没写～'}
-            </p>
-
-            {/* Stats */}
-            <div className="flex gap-10 mt-5">
-              <div className="flex flex-col items-center">
-                <span className="text-ink font-bold text-lg">{profile?.post_count ?? posts.length}</span>
-                <span className="text-gray-500 text-xs">帖子</span>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Divider */}
-          <div className="h-px bg-gray-800 mx-4 mb-4" />
-
-          {/* Posts */}
-          <div className="p-1.5 bg-gray-800 flex-1">
-            <p className="text-gray-400 text-xs font-bold p-2 ">
-              全部帖子 ({posts.length})
-            </p>
-            {posts.length === 0 ? (
-              <p className="text-gray-600 text-sm text-center py-10">还没有发布过帖子</p>
-            ) : (
-              <Waterfall posts={posts} onNavigate={onNavigate} />
-            )}
-          </div>
-        </>
-      )}
+    <div className="flex flex-col min-h-screen bg-gray-800 pb-24">
+      <Bar title={profile?.nickname || '用户主页'} onBack={onBack} />
+      {profile && <section className="bg-white flex items-center gap-4 px-4 pt-2 pb-5">
+        <UserAvatar nickname={profile.nickname} avatarUrl={profile.avatar_url} size={64} />
+        <div className="min-w-0"><p className="text-[15px] leading-relaxed break-words">{profile.bio || '还没写简介'}</p><p className="text-gray-500 text-[14px]">{profile.post_count ?? posts.length} 篇帖子</p></div>
+      </section>}
+      <main className="p-1.5"><PostList posts={posts} loading={loading} onNavigate={onNavigate} empty="还没有发过帖子" /></main>
     </div>
   );
 }

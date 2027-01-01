@@ -19,13 +19,13 @@ export default function BottomTabBar() {
           {TABS.map(({ to, label, center }) => {
             const on = path === to;
             if (center) return (
-              <button key={to} onClick={() => (inFeed ? setOpen('menu') : nav(to))} className="flex-1 flex justify-center">
-                <span className="h-[40px] min-w-[64px] px-3 whitespace-nowrap shrink-0 rounded-[13px] bg-red-500 text-white font-bold text-[15px] flex items-center justify-center gap-1 active:scale-95 transition-transform" style={{ background: '#ff2442' }}>
+              <button key={to} onClick={() => (inFeed ? setOpen('menu') : nav(to))} className="flex-1 h-full flex items-center justify-center">
+                <span className="h-[40px] min-w-[64px] px-3 whitespace-nowrap shrink-0 rounded-[13px] bg-brand text-white font-bold text-[15px] flex items-center justify-center gap-1 active:scale-95 transition-transform">
                   {inFeed ? <><Plus size={20} strokeWidth={3} />分享</> : <><Spade size={16} fill="currentColor" />社区</>}
                 </span>
               </button>
             );
-            return <a key={to} href={to} aria-current={on ? 'page' : undefined} onClick={(e) => { e.preventDefault(); if (!on) nav(to); }} className={`flex-1 h-full flex items-center justify-center text-[16px] ${on ? 'text-ink font-bold' : 'text-gray-500'}`}>{label}</a>;
+            return <a key={to} href={to} aria-current={on ? 'page' : undefined} onClick={(e) => { e.preventDefault(); if (!on) nav(to); }} className={`flex-1 h-full flex items-center justify-center text-[16px] ${on ? 'text-ink font-bold' : 'text-gray-400'}`}>{label}</a>;
           })}
         </div>
       </nav>

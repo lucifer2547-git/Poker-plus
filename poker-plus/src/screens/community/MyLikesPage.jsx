@@ -1,34 +1,14 @@
 import React from 'react';
-import { ArrowLeft, Loader2, Heart } from 'lucide-react';
 import { usePosts } from '../../hooks/usePosts';
-import Waterfall from '../../components/community/Waterfall';
+import PostList from '../../components/community/PostList';
+import { Bar } from '../../record/ui.tsx';
 
 export default function MyLikesPage({ onBack, onNavigate }) {
   const { posts, loading } = usePosts('all', { liked: 1 });
-
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 pb-24">
-      <div className="flex items-center gap-3 px-3 pt-[calc(2rem+env(safe-area-inset-top))] pb-4">
-        <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full active:scale-90 transition-transform">
-          <ArrowLeft size={20} color="#222226" />
-        </button>
-        <h1 className="text-ink text-lg font-bold">我的点赞</h1>
-      </div>
-
-      <main className="p-1.5 bg-gray-800 flex-1">
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 size={28} className="text-gray-600 animate-spin" />
-          </div>
-        ) : posts.length === 0 ? (
-          <div className="flex flex-col items-center py-24 gap-3">
-            <Heart size={40} color="#d5d5da" />
-            <p className="text-gray-600 text-sm">还没有点赞过任何帖子</p>
-          </div>
-        ) : (
-          <Waterfall posts={posts} onNavigate={onNavigate} />
-        )}
-      </main>
+    <div className="flex flex-col min-h-screen bg-gray-800 pb-24">
+      <Bar title="我的点赞" onBack={onBack} />
+      <main className="p-1.5"><PostList posts={posts} loading={loading} onNavigate={onNavigate} empty="还没有点赞过帖子，去社区看到好牌点个赞，会收在这里。" /></main>
     </div>
   );
 }

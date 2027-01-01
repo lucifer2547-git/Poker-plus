@@ -1,76 +1,33 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Mail, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import PwInput from '../../components/community/PwInput';
+import { Bar } from '../../record/ui.tsx';
 
 export default function LoginPage({ onBack, onSuccess, onGoRegister }) {
   const { signInWithEmail } = useAuth();
-
-  const [email, setEmail]       = useState('');
-  const [password, setPassword] = useState('');
-  const [showPw, setShowPw]     = useState(false);
-  const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState('');
-
-  const handleEmail = async (e) => {
-    e.preventDefault();
-    if (!email || !password) { setError('请填写邮箱和密码'); return; }
+  const [email, setEmail] = useState(''), [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false), [error, setError] = useState('');
+  const submit = async (e) => {
+    e.preventDefault(); const f = e.currentTarget;
+    if (!email || !password) { setError('请填写邮箱和密码'); return f.elements[email ? 'password' : 'email'].focus(); }
     setLoading(true); setError('');
     const { error: err } = await signInWithEmail(email, password);
     setLoading(false);
     if (err) { setError(err.message || '登录失败，请检查邮箱和密码'); return; }
     onSuccess?.();
   };
-
   return (
-    <div className="flex flex-col min-h-screen bg-felt-700 px-5 pt-[calc(2rem+env(safe-area-inset-top))] pb-8">
-      <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 mb-8 active:scale-95 transition-transform">
-        <ArrowLeft size={18} color="#222226" />
-      </button>
-
-      <h1 className="text-ink text-3xl font-bold mb-1">欢迎回来</h1>
-      <p className="text-gray-400 text-sm mb-8">牌谱会自动备份，换手机也能找回</p>
-
-      <form onSubmit={handleEmail} className="flex flex-col gap-3">
-        {/* 邮箱 */}
-        <div className="relative">
-          <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
-          <input
-            type="email" name="email" autoComplete="email" aria-label="邮箱" value={email} onChange={e => setEmail(e.target.value)}
-            placeholder="邮箱地址"
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-11 pr-4 py-3.5 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
-          />
-        </div>
-
-        {/* 密码 */}
-        <div className="relative">
-          <input
-            type={showPw ? 'text' : 'password'} name="password" autoComplete="current-password" aria-label="密码" value={password} onChange={e => setPassword(e.target.value)}
-            placeholder="密码"
-            className="w-full bg-gray-800 border border-gray-700 rounded-2xl pl-4 pr-11 py-3.5 text-ink text-sm focus:outline-none focus:border-blue-500 placeholder-gray-600"
-          />
-          <button type="button" onClick={() => setShowPw(v => !v)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
-            {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        </div>
-
-        {error && <p className="text-red-400 text-xs px-1">{error}</p>}
-
-        <button
-          type="submit" disabled={loading}
-          className={`w-full py-3.5 rounded-2xl font-bold text-sm mt-2 transition-all active:scale-95 ${
-            loading ? 'bg-gray-800 text-gray-600' : 'bg-blue-600 text-white '
-          }`}
-        >
-          {loading ? '登录中…' : '登录'}
-        </button>
-        <p className="text-center text-gray-500 text-xs mt-1">忘记密码请联系管理员重置</p>
+    <main className="rec page">
+      <Bar title="" onBack={onBack} />
+      <div><h1 className="auth-t">欢迎回来</h1><p className="mute">牌谱会自动备份，换手机也能找回</p></div>
+      <form onSubmit={submit} className="lform" noValidate>
+        <input className="inp" type="email" name="email" autoComplete="email" spellCheck={false} aria-label="邮箱" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <PwInput name="password" autoComplete="current-password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <p className="err" role="alert">{error}</p>}
+        <button type="submit" disabled={loading} className="btn pri">{loading ? '登录中…' : '登录'}</button>
+        <p className="mute tiny">忘记密码请联系管理员重置</p>
       </form>
-
-      <p className="text-center text-gray-500 text-sm mt-6">
-        还没有账号？{' '}
-        <button onClick={onGoRegister} className="text-blue-400 font-bold">立即注册</button>
-      </p>
-    </div>
+      <button onClick={onGoRegister} className="link c">还没有账号，去注册</button>
+    </main>
   );
 }

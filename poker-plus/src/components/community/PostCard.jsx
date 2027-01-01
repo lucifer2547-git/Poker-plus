@@ -21,12 +21,12 @@ export default function PostCard({ post, onClick, onAvatarClick }) {
       <a href={`/p/${post.id}`} onClick={(e) => { e.preventDefault(); onClick?.(); }} className="block active:opacity-80">
         {hand ? <HandCover post={post} height={coverHeight(post)} />
           : <div className="flex items-center px-4 font-bold text-[19px] leading-snug" style={{ background: bg, color: fg, height: coverHeight(post) }}><span className="line-clamp-4">{title}</span></div>}
-        <h3 className="px-2.5 pt-2 text-[15px] leading-[1.4] font-semibold line-clamp-2">{hand ? title : post.body}</h3>
+        <h2 className="px-2.5 pt-2 text-[15px] leading-[1.4] font-semibold line-clamp-2">{hand ? title : post.body}</h2>
       </a>
-      <div className="flex items-center gap-1.5 px-2.5 pt-1.5 pb-2.5 text-xs text-gray-500">
-        <button onClick={onAvatarClick} className="flex items-center gap-1.5 min-w-0 flex-1 min-h-[28px]"><UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={18} /><span className="truncate">{profile?.nickname || '匿名用户'}{!listed && '（仅链接）'}</span></button>
+      <div className="flex items-center gap-1.5 pl-2.5 pr-0.5 pb-0.5 text-xs text-gray-500">
+        <button onClick={onAvatarClick} className="flex items-center gap-1.5 min-w-0 flex-1 min-h-[40px]"><UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={20} /><span className="truncate">{profile?.nickname || '匿名用户'}{!listed && '（仅链接）'}</span></button>
         {vote_count > 0 && <span className="shrink-0">{vote_count} 票</span>}
-        <button aria-label="点赞" aria-pressed={liked} onClick={() => (user ? toggle() : toast('登录后才能点赞'))} className={`flex items-center gap-1 shrink-0 min-h-[28px] pl-1 ${liked ? 'text-brand' : ''}`}><Heart size={15} fill={liked ? 'currentColor' : 'none'} />{count || ''}</button>
+        <button aria-label="点赞" aria-pressed={liked} onClick={() => (user ? toggle() : toast('登录后才能点赞'))} className={`flex items-center gap-1 shrink-0 min-h-[40px] min-w-[40px] justify-center px-1 tabular-nums ${liked ? 'text-brand' : ''}`}><Heart size={17} aria-hidden fill={liked ? 'currentColor' : 'none'} />{count || ''}</button>
       </div>
     </article>
   );

@@ -13,17 +13,18 @@ export default function LikeButton({ targetType, targetId, initialCount = 0, ini
     toggle();
   };
 
-  const iconSize = small ? 13 : 15;
+  const iconSize = small ? 16 : 18;
 
   return (
     <button
+      aria-label="点赞" aria-pressed={liked}
       onClick={handleClick}
-      className={`flex items-center gap-1 transition-colors active:scale-90 ${
-        liked ? 'text-red-500' : 'text-gray-500 hover:text-red-400'
+      className={`flex items-center gap-1 min-h-[40px] min-w-[40px] ${
+        liked ? 'text-brand' : 'text-gray-500'
       }`}
     >
       <Heart size={iconSize} fill={liked ? 'currentColor' : 'none'} strokeWidth={2} />
-      <span className={`${small ? 'text-[11px]' : 'text-xs'} font-medium`}>{count}</span>
+      <span className={`${'text-[13px] tabular-nums'} font-medium`}>{count || ''}</span>
     </button>
   );
 }

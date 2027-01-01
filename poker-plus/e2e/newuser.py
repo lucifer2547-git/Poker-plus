@@ -95,7 +95,7 @@ def main():
     step('朋友从链接进来参与讨论',s)
     def s():
         a.goto(B+'/feed'); a.wait_for_timeout(900); check('楼主收到通知红点', a.locator('header button .rounded-full').count()>0 or a.locator('header button span').count()>0); a.goto(B+'/notifications'); a.wait_for_timeout(700); check('通知列表里有这条评论', a.get_by_text('我会过牌控池').count()>0); reload(a,700)
-        a.goto(url[0]); a.wait_for_timeout(700); a.get_by_text('回复',exact=True).first.click(); a.locator('textarea').fill('我当时下了 20'); btn(a,'发送').click(); a.wait_for_timeout(700); reload(c,800); check('对方刷新后看到回复', c.get_by_text('我当时下了 20').count()==1); c.locator('.fixed button[aria-label=点赞]').click(); c.wait_for_timeout(500); reload(c,800); check('点赞后刷新还在', c.locator('.fixed button[aria-label=点赞]').get_attribute('aria-pressed')=='true')
+        a.goto(url[0]); a.wait_for_timeout(700); a.get_by_text('回复',exact=True).first.click(); a.locator('textarea').fill('我当时下了 20'); btn(a,'发送').click(); a.wait_for_timeout(700); reload(c,800); check('对方刷新后看到回复', c.get_by_text('我当时下了 20').count()==1); c.locator('.fixed button[aria-label^=点赞]').click(); c.wait_for_timeout(500); reload(c,800); check('点赞后刷新还在', c.locator('.fixed button[aria-label^=点赞]').get_attribute('aria-pressed')=='true')
     step('来回讨论',s)
     # ---- 6 服务器突然被杀，再起来
     def s():
@@ -123,6 +123,17 @@ def main():
     def s():
         a.goto(B+'/feed'); a.wait_for_selector('article'); a.wait_for_timeout(300); a.goto(B+'/u/'+a.evaluate("JSON.parse(localStorage.pp_user).id")); a.wait_for_timeout(500); a.locator('article a',has_text='填充内容').first.click(); a.wait_for_url('**/p/*'); a.get_by_role('button',name='更多').click(); btn(a,'编辑文字').click(); a.wait_for_url('**/edit/*'); a.locator('textarea').fill('填充内容改到一半的正文内容'); reload(a,900); check('编辑帖子到一半刷新，改动还在', a.locator('textarea').count()==1 and '改到一半' in a.locator('textarea').input_value(), a.url); btn(a,'保存').click(); a.wait_for_timeout(700); reload(a,700); check('保存后回到帖子，刷新仍是新内容', '/p/' in a.url and a.get_by_text('改到一半').count()==1, a.url)
     step('编辑帖子时刷新',s)
+
+    # ---- 工具页：填到一半刷新、记账、算胜率
+    def s():
+        a.goto(B+'/tools/tableLedger'); btn(a,'2',True).click()
+        for i,(h,x) in enumerate([('2','250'),('1','50')]): r=a.locator('.tp').nth(i); r.locator('.step input').fill(h); r.locator('.tp-c input').fill(x)
+        reload(a); check('牌桌记账刷新还在，转账算对', '玩家2' in a.inner_text('.pays') and '¥50' in a.inner_text('.pays')); a.locator('.tp-c input').first.fill('240'); check('筹码对不上会提示差多少', a.get_by_text('少了 10 码').count()==1)
+        a.goto(B+'/tools/ledger'); btn(a,'记一场').click(); a.get_by_label('买入').fill('200'); btn(a,'保存',True).click(); check('少填会说明缺什么', a.get_by_text('填一下离桌金额').count()==1)
+        a.get_by_label('离桌').fill('350'); a.get_by_label('小盲').fill('1'); a.get_by_label('大盲',exact=True).fill('2'); btn(a,'保存',True).click(); a.wait_for_timeout(900); reload(a); check('资金记录刷新还在', '+150' in a.inner_text('.lrows'))
+        a.locator('.lrows button').first.click(); btn(a,'删除这一场').click(); btn(a,'撤销',True).click(); a.wait_for_timeout(300); check('删掉一场能撤销', '+150' in a.inner_text('.lrows'))
+        a.goto(B+'/tools/equity'); a.locator('.eq-c').first.click(); cards(a,'Ah','Ad','Kh','Kd'); btn(a,'算胜率').click(); a.wait_for_selector('.eq-w'); w=float(a.locator('.eq-w').first.inner_text().replace('%','').strip()); check('AA 对 KK 胜率在 80 到 84 之间', 79<w<84.5)
+    step('工具页',s)
     # ---- 10 每个地址直接刷新
     def s():
         paths=['/','/flash','/new','/quick','/text','/folders','/folder/star','/folder/n/','/feed','/talk','/search','/notifications','/me','/likes','/about','/feedback','/data','/tools','/tools/ledger','/tools/tableLedger','/tools/equity',url[0][len(B):]]; wrong=[]

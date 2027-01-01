@@ -31,7 +31,7 @@ function toPS(c) {
  * @param {Array<{id, name, cards: [{rank,suit},{rank,suit}]}>} players
  * @param {Array<{rank,suit}>} boardCards  0-5 known board cards
  * @param {number} iterations
- * @returns {Array<{id, name, winPct, tiePct, equity, potOdds}>} | null
+ * @returns {Array<{id, name, winPct, tiePct, equity}>} | null
  */
 export function calculateEquity(players, boardCards, iterations = 10000) {
   const validPlayers = players.filter(
@@ -49,6 +49,7 @@ export function calculateEquity(players, boardCards, iterations = 10000) {
 
   const wins = new Array(validPlayers.length).fill(0);
   const ties = new Array(validPlayers.length).fill(0);
+  const shares = new Array(validPlayers.length).fill(0); // 平分时按人数分，三人平分每人 1/3
 
   for (let i = 0; i < iterations; i++) {
     const runOut = cardsNeeded > 0 ? shuffleSample(deck, cardsNeeded) : [];
@@ -66,7 +67,7 @@ export function calculateEquity(players, boardCards, iterations = 10000) {
     } else {
       winners.forEach((w) => {
         const idx = hands.indexOf(w);
-        ties[idx]++;
+        ties[idx]++; shares[idx] += 1 / winners.length;
       });
     }
   }
@@ -74,14 +75,13 @@ export function calculateEquity(players, boardCards, iterations = 10000) {
   const maxWin = Math.max(...wins);
 
   return validPlayers.map((p, i) => {
-    const eq = (wins[i] + ties[i] * 0.5) / iterations * 100;
+    const eq = (wins[i] + shares[i]) / iterations * 100;
     return {
       id: p.id,
       name: p.name,
       winPct: +(wins[i] / iterations * 100).toFixed(1),
       tiePct: +(ties[i] / iterations * 100).toFixed(1),
       equity: +eq.toFixed(1),
-      potOdds: +(100 - eq).toFixed(1),
       isWinner: wins[i] === maxWin,
     };
   });
