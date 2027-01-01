@@ -188,7 +188,7 @@ export function Text() {
     {t ? <button className="link" style={{ alignSelf: "flex-end" }} onClick={() => setT("")}>清空</button> : <>
       <details className="more"><summary>怎么写<ChevronDown aria-hidden /></summary><div className="mute form"><p>花色：s 黑桃，h 红桃，d 方块，c 梅花</p><p>行动：加注6、下20、跟、过、弃、全下</p><p>没提到的人自动弃牌或过牌</p><button className="link" style={{ margin: "-12px 0 0 -8px", alignSelf: "flex-start" }} onClick={() => setT(EX)}>填入示例</button></div></details></>}
     {t && p.error && <p className="err" role="alert">{p.error}</p>}{p.bad.length > 0 && <p className="mute">没看懂：{p.bad.join("、")}</p>}
-    {h && <section className="sec"><div className="stage" style={{ marginBottom: 32 }}><div className="stage-t">{lead && <Pcs cs={lead.cards} size="l" />}{net !== null && <b className={`net ${tone(net)}`}>{money(net)}</b>}</div><div className="stage-m"><span>{h.players[hi].pos}　{h.players.length} 人　{fmt(h.sb)}/{fmt(h.bb)}</span></div></div><Story h={h} /></section>}
+    {h && <section className="sec"><div className="stage" style={{ marginBottom: 32 }}><div className="stage-t">{lead && <Pcs cs={lead.cards} size="l" />}{net !== null && <b className={`net ${tone(net)}`}>{money(net)}</b>}</div><div className="stage-m"><span>{mine(h) ? h.players[hi].pos : lead ? label(lead) : duel(h)}　{h.players.length} 人　{fmt(h.sb)}/{fmt(h.bb)}</span></div></div><Story h={h} /></section>}
     {h && <div className="foot"><div className="two"><button className="btn" onClick={() => store(false)}>保存</button><button className="btn pri" onClick={() => store(true)}>保存并分享</button></div><button className="link c" onClick={table}>到牌桌继续</button></div>}</main>;
 }
 
