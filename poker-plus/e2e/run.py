@@ -16,7 +16,7 @@ def main():
     def ok(t): print('PASS',t)
     # 全量：记到一半刷新；补录弃牌的人；公共牌先跳过再补
     p.goto(B+'/new'); btn('改牌局设置').click(); p.get_by_label('每人筹码').fill('260'); btn('好',True).click(); btn('我坐 BTN').click(); btn('录我的手牌').click(); cards('Ah','Kh'); p.locator('.seat').nth(1).locator('.seat-c').click(); cards('9s'); btn('只录这张').click()
-    btn('跳到CO').click(); btn('加注到 6').click(); btn('加注到 18').click(); btn('弃牌',True).click(); btn('弃牌',True).click(); btn('跟注 12').click(); cards('Kd','7c','2h'); btn('过牌',True).click(); btn('下注 20').click(); p.reload(); assert p.get_by_text('要跟 20').is_visible(); ok('记到一半刷新，局面还在')
+    btn('跳到CO').click(); btn('加注到 6').click(); btn('加注到 18').click(); btn('弃牌',True).click(); btn('弃牌',True).click(); btn('跟注 12').click(); cards('Kd','7c','2h'); btn('过牌',True).click(); btn('下注 20').click(); p.reload(); assert btn('跟注 20').is_visible(); ok('记到一半刷新，局面还在')
     btn('跟注 20').click(); btn('跳过').click(); btn('过牌',True).click(); btn('下注 40').click(); btn('跟注 40').click(); p.get_by_label('录入第 4 张公共牌').click(); cards('Ts'); cards('3h'); p.locator('.chip.red').click(); p.locator('.btn.call').click(); p.locator('.show button').first.click(); cards('7d','7s'); assert '三条' in p.inner_text('.show'); ok('公共牌、别人的牌都能跳过再补，自动判牌')
     btn('翻牌',True).click(); p.wait_for_timeout(200); assert '过牌' in p.inner_text('.panel'); btn('恢复').click(); p.wait_for_timeout(200); assert p.locator('.show').is_visible(); ok('点进度条回到某条街，还能恢复')
     # 滑动
@@ -25,17 +25,17 @@ def main():
     p.goto(B); p.locator('.hrow a').first.click(); btn('分享这手牌').click(); p.wait_for_timeout(900); open(f'{O}/share.png','wb').write(base64.b64decode(p.locator('.share-img img').get_attribute('src').split(',')[1])); p.keyboard.press('Escape')
     # 游客：看不到没公布的部分，投票也不解锁，楼主公布后才看到
     g=watch(b.new_context(viewport=M,device_scale_factor=2).new_page()); raw=[]; g.on('response',lambda r: raw.append(r) if '/api/posts/' in r.url else None); g.goto(purl); g.wait_for_selector('.vote')
-    hid=lambda: '260' not in g.inner_text('.phand') and '三条' not in g.inner_text('.phand') and g.locator('.stage-v').count()==0 and g.get_by_text('楼主还没公布').count()==1
+    hid=lambda: '260' not in g.inner_text('.phand') and '三条' not in g.inner_text('.phand') and g.locator('.stage-v').count()==0 and g.get_by_text('后面未公布').count()==1
     assert hid(); h=raw[0].json()['post']['hand']; assert h['events'][-1].get('p')!=h['heroId'] and all(c is None for x in h['players'] if x['id']!=h['heroId'] for c in x['cards']); g.locator('.vote-b button').first.click(); g.wait_for_selector('.bars'); assert hid(); ok('没公布的行动和底牌不会发给别人，投票后也一样')
-    g.get_by_text('回放到河牌').click(); g.wait_for_timeout(300); g.screenshot(path=f'{O}/replay.png'); g.get_by_role('button',name='关闭回放').click()
-    p.goto(purl); btn('看完整的').click(); assert '−260' in p.inner_text('.phand'); btn('公布',True).click(); p.wait_for_timeout(500); g.reload(); g.wait_for_selector('.phand'); g.wait_for_timeout(300); assert '−260' in g.inner_text('.phand') and '三条' in g.inner_text('.phand') and '实际打法' in g.inner_text('.vote'); ok('楼主公布后续，所有人看到结果')
+    g.locator('.phand .link',has_text='回放').click(); g.wait_for_timeout(300); g.screenshot(path=f'{O}/replay.png'); g.get_by_role('button',name='关闭回放').click()
+    p.goto(purl); btn('看完整的').click(); assert '−260' in p.inner_text('.phand'); btn('公布后续',True).click(); p.wait_for_timeout(500); g.reload(); g.wait_for_selector('.phand'); g.wait_for_timeout(300); assert '−260' in g.inner_text('.phand') and '三条' in g.inner_text('.phand') and '楼主' in g.inner_text('.vote'); ok('楼主公布后续，所有人看到结果')
     # 改成只公开到翻牌
     p.goto(B); p.locator('.hrow a').first.click(); btn('分享这手牌').click(); p.locator('.cuts button',has_text='翻牌').click(); p.locator('.sheet .more summary').click(); p.get_by_label('停在我行动前').uncheck(); btn('更新到社区').click(); p.wait_for_url('**/p/*'); g.reload(); g.wait_for_selector('.phand'); g.wait_for_timeout(300); assert g.locator('.st').count()==2 and g.locator('.stage .pc.m').count()==3 and g.locator('.vote').count()==0; ok('可以只公开到某条街')
     # 评论、点赞、通知
     p.goto(purl); p.wait_for_selector('textarea'); p.locator('textarea').fill('我会弃'); p.keyboard.press('Enter'); p.wait_for_timeout(600); assert p.get_by_text('我会弃').is_visible(); p.screenshot(path=f'{O}/post.png'); ok('评论')
     # 离线
     p.goto(B); p.wait_for_timeout(1500); ctx.set_offline(True); p.goto(B+'/'); assert rows()==1; ok('断网能打开并看到牌谱')
-    btn('记一手').click(); p.get_by_role('link',name='极速').click(); cards('Qs','Qd'); btn('先不录').click(); btn('赢',True).click(); p.get_by_label('输赢多少').fill('55'); p.screenshot(path=f'{O}/flash.png'); btn('保存',True).click(); p.wait_for_url('**/h/*'); p.goto(B+'/'); p.wait_for_timeout(700); assert rows()==2 and '待同步' in p.inner_text('.sync'); ok('断网极速记，显示待同步'); ctx.set_offline(False); p.wait_for_timeout(1500)
+    btn('记一手').click(); p.get_by_role('link',name='极速').click(); cards('Qs','Qd'); btn('跳过').click(); btn('赢',True).click(); p.get_by_label('输赢多少').fill('55'); p.screenshot(path=f'{O}/flash.png'); btn('保存',True).click(); p.wait_for_url('**/h/*'); p.goto(B+'/'); p.wait_for_timeout(700); assert rows()==2 and '待同步' in p.inner_text('.sync'); ok('断网极速记，显示待同步'); ctx.set_offline(False); p.wait_for_timeout(1500)
     # 登录过期
     ctx.clear_cookies(); p.goto(B+'/'); p.wait_for_timeout(1200); assert rows()==2 and '登录已过期' in p.inner_text('.sync'); ok('登录过期，牌谱仍在'); login(p)
     for _ in range(3): p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -46,9 +46,9 @@ def main():
     q.goto(B); q.locator('.hrow a').first.click(); btn('收藏',q=q).click(); q.wait_for_timeout(300); q.goto(B); q.get_by_role('link',name='收藏',exact=True).click(); q.wait_for_timeout(200); assert rows(q)==1; q.goto(B+'/folders'); q.get_by_role('tab',name='按名字').click(); q.locator('.tile',has_text='未归类').click(); btn('管理',q=q).click(); btn('全选',q=q).click(); btn('移动',q=q).click(); q.get_by_label('文件夹名字').fill('老王家'); btn('移过去',q=q).click(); q.wait_for_timeout(300)
     q.goto(B+'/folders'); q.locator('.tile',has_text='老王家').click(); assert rows(q)==2; btn('改名',q=q).click(); q.get_by_label('文件夹名字').fill('老李家'); q.locator('.mkf button').click(); q.wait_for_timeout(300); assert q.inner_text('.bar h1')=='老李家' and rows(q)==2; ok('收藏、移动、文件夹改名')
     btn('管理',q=q).click(); btn('全选',q=q).click(); btn('删除',q=q).click(); q.wait_for_timeout(200); assert rows(q)==0; btn('撤销',q=q).click(); q.wait_for_timeout(300); assert rows(q)==2; ok('批量删除可撤销')
-    btn('在这里记一手',q=q).click(); cards('9s','9h',q=q); btn('先不录',q=q).click(); btn('保存',True,q).click(); q.wait_for_url('**/h/*'); assert '老李家' in q.inner_text('.bar h1'); btn('更多',q=q).click(); btn('删除',q=q).click(); q.wait_for_timeout(1200); ok('在文件夹里记的牌自动归进去')
+    btn('在这里记一手',q=q).click(); cards('9s','9h',q=q); btn('跳过',q=q).click(); btn('保存',True,q).click(); q.wait_for_url('**/h/*'); assert '老李家' in q.inner_text('.bar h1'); btn('更多',q=q).click(); btn('删除',q=q).click(); q.wait_for_timeout(1200); ok('在文件夹里记的牌自动归进去')
     # 退出
-    p.goto(B+'/account'); btn('退出登录').click(); p.get_by_role('button',name='退出登录').last.click(); p.wait_for_timeout(500); p.goto(B); p.wait_for_timeout(500); assert rows()==0 and p.get_by_text('手牌属于已退出的账号').is_visible(); ok('退出后有提示，不是凭空消失')
+    p.goto(B+'/account'); btn('退出登录').click(); p.get_by_role('button',name='退出登录').last.click(); p.wait_for_timeout(500); p.goto(B); p.wait_for_timeout(500); assert rows()==0 and p.get_by_text('登录后可看到另外').is_visible(); ok('退出后有提示，不是凭空消失')
     # 简记
     q.goto(B+'/text'); q.locator('textarea').fill('我BTN 10♠10♥ CO加注六 我加十八 CO跟 翻牌 方块K梅花七红桃二 CO过 我下二十 CO弃'); q.wait_for_selector('.story'); assert '+21' in q.inner_text('.stage'); btn('保存',True,q).click(); q.wait_for_url('**/h/*'); ok('简记口语解析并保存')
     # 旧存档、旧账本

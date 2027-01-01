@@ -44,16 +44,16 @@ def main():
     step('只打开过一次，断网后仍能打开并记牌',s)
     # ---- 2 没注册先记牌
     def s():
-        a.goto(B+'/flash'); cards(a,'Ah','Kh','Kd','7c'); btn(a,'先不录').click(); a.get_by_label('一句话').fill('写到一半'); a.wait_for_timeout(150); reload(a); t=a.locator('textarea').input_value(); check('极速记填到一半刷新，牌和文字还在', t=='写到一半' and a.locator('.fl .su-h').count()==2, t)
+        a.goto(B+'/flash'); cards(a,'Ah','Kh','Kd','7c'); btn(a,'跳过').click(); a.get_by_label('一句话').fill('写到一半'); a.wait_for_timeout(150); reload(a); t=a.locator('textarea').input_value(); check('极速记填到一半刷新，牌和文字还在', t=='写到一半' and a.locator('.fl .su-h').count()==2, t)
     step('极速记填到一半刷新，牌和文字还在',s)
     def s():
         a.goto(B+'/flash'); a.wait_for_timeout(200)
-        if a.locator('.fl .su-h').count()==0: cards(a,'Ah','Kh'); btn(a,'先不录').click()
+        if a.locator('.fl .su-h').count()==0: cards(a,'Ah','Kh'); btn(a,'跳过').click()
         btn(a,'赢',True).click(); a.get_by_label('输赢多少').fill('120'); btn(a,'保存',True).click(); a.wait_for_url('**/h/*'); reload(a); check('保存后刷新，手牌详情还在', '+120' in a.inner_text('body')); a.locator('textarea').fill('刷新前刚写的笔记'); reload(a); check('笔记写完立刻刷新，不丢', a.locator('textarea').input_value()=='刷新前刚写的笔记')
         a.goto(B+'/flash'); a.wait_for_timeout(200); check('保存后再进极速记是空白的', a.locator('.fl .su-h').count()==0)
     step('极速记保存',s)
     def s():
-        a.goto(B+'/new'); btn(a,'改牌局设置').click(); a.get_by_label('每人筹码').fill('200'); btn(a,'好',True).click(); btn(a,'我坐 BTN').click(); btn(a,'录我的手牌').click(); cards(a,'Qs','Qd'); btn(a,'跳到CO').click(); btn(a,'加注到 6').click(); reload(a); check('牌桌上记到一半刷新，局面还在', a.locator('.hero .su-s').count()==1 and '要跟 6' in a.inner_text('.panel'))
+        a.goto(B+'/new'); btn(a,'改牌局设置').click(); a.get_by_label('每人筹码').fill('200'); btn(a,'好',True).click(); btn(a,'我坐 BTN').click(); btn(a,'录我的手牌').click(); cards(a,'Qs','Qd'); btn(a,'跳到CO').click(); btn(a,'加注到 6').click(); reload(a); check('牌桌上记到一半刷新，局面还在', a.locator('.hero .su-s').count()==1 and a.get_by_role('button',name='跟注 6').count()>0)
         btn(a,'加注到 18').click(); btn(a,'弃牌',True).click(); btn(a,'弃牌',True).click(); btn(a,'跟注 12').click(); reload(a); cards(a,'Jd','8c','2h'); btn(a,'过牌',True).click(); btn(a,'下注 20').click(); btn(a,'跟注 20').click(); reload(a); cards(a,'Js'); btn(a,'过牌',True).click(); btn(a,'过牌',True).click(); cards(a,'3h'); btn(a,'过牌',True).click(); btn(a,'过牌',True).click(); btn(a,'我',True).click(); reload(a); check('选完赢家刷新，结果还在', '+41' in a.inner_text('.end'), a.inner_text('.end')[:80]); btn(a,'只保存').click(); a.wait_for_url('**/h/*'); a.goto(B); a.wait_for_timeout(300); check('没注册时两手牌都在', rows(a)==2, rows(a))
     step('全量记牌',s)
     # ---- 3 注册
@@ -66,7 +66,7 @@ def main():
     step('注册',s)
     def s():
         # 旧标签页在注册前就开着，还以为没登录
-        cx,p=person(); p.goto(B); p2=cx.new_page(); p2.goto(B); reg(p,'tabs@x.co'); p.wait_for_timeout(1000); btn(p2,'记一手').click(); cards(p2,'9s','9h'); btn(p2,'先不录').click(); btn(p2,'保存',True).click(); p2.wait_for_timeout(500); p.goto(B); p.wait_for_timeout(1200); check('两个标签页，另一页记的牌不会消失', rows(p)==1 and server_hands(p)==1, rows(p)); cx.close()
+        cx,p=person(); p.goto(B); p2=cx.new_page(); p2.goto(B); reg(p,'tabs@x.co'); p.wait_for_timeout(1000); btn(p2,'记一手').click(); cards(p2,'9s','9h'); btn(p2,'跳过').click(); btn(p2,'保存',True).click(); p2.wait_for_timeout(500); p.goto(B); p.wait_for_timeout(1200); check('两个标签页，另一页记的牌不会消失', rows(p)==1 and server_hands(p)==1, rows(p)); cx.close()
     step('两个标签页，另一页记的牌不会消失',s)
     def s():
         cx,p=person(); reg(p,'new@x.co'); p.wait_for_timeout(600); check('邮箱重复有提示', p.get_by_text('已经注册').count()>0); ok=0
@@ -88,7 +88,7 @@ def main():
     cc,c=person()
     def s():
         c.goto(url[0]); c.wait_for_selector('.vote-b'); c.locator('.vote-b button').first.click(); c.wait_for_selector('.bars'); reload(c); check('游客投票后刷新，票还在', c.locator('.bars .mine').count()==1)
-        c.locator('textarea').fill('我会过牌控池，你呢'); btn(c,'发送').click(); c.wait_for_timeout(400); btn(c,'注册新账号').click(); c.wait_for_timeout(300); reload(c,300); reg(c,'friend@x.co',go=False); c.wait_for_timeout(1500); check('注册完回到原来那篇帖子', c.url==url[0], c.url)
+        c.locator('textarea').fill('我会过牌控池，你呢'); btn(c,'发送').click(); c.wait_for_timeout(400); btn(c,'注册').click(); c.wait_for_timeout(300); reload(c,300); reg(c,'friend@x.co',go=False); c.wait_for_timeout(1500); check('注册完回到原来那篇帖子', c.url==url[0], c.url)
         if c.url!=url[0]: c.goto(url[0]); c.wait_for_timeout(600)
         t=c.locator('textarea').input_value(); check('刚才写的评论还在', t=='我会过牌控池，你呢', t); check('注册后还认得刚才投的票，不能重复投', c.locator('.bars .mine').count()==1 and c.locator('.vote-b').count()==0)
         c.locator('textarea').fill('我会过牌控池，你呢'); btn(c,'发送').dblclick(); c.wait_for_timeout(900); reload(c,800); check('评论后刷新还在，而且只有一条', c.get_by_text('1 条评论',exact=True).count()==1); check('发出后输入框是空的', c.locator('textarea').input_value()=='')
@@ -100,12 +100,12 @@ def main():
     # ---- 6 服务器突然被杀，再起来
     def s():
         kill(); c.locator('textarea').fill('服务器挂了也别丢我的字'); btn(c,'发送').click(); c.wait_for_timeout(800); check('服务器不在时发送失败，文字保留', c.locator('textarea').input_value()=='服务器挂了也别丢我的字')
-        a.goto(B+'/') ; a.wait_for_timeout(700); check('服务器不在时，自己的牌谱照样能看', rows(a)==2, rows(a)); a.goto(B+'/flash'); cards(a,'5s','5h'); btn(a,'先不录').click(); btn(a,'保存',True).click(); a.wait_for_url('**/h/*')
+        a.goto(B+'/') ; a.wait_for_timeout(700); check('服务器不在时，自己的牌谱照样能看', rows(a)==2, rows(a)); a.goto(B+'/flash'); cards(a,'5s','5h'); btn(a,'跳过').click(); btn(a,'保存',True).click(); a.wait_for_url('**/h/*')
         start(); btn(c,'发送').click(); c.wait_for_timeout(900); reload(c,800); check('服务器重启后接着发，登录和评论都在', c.get_by_text('服务器挂了也别丢我的字').count()==1 and c.get_by_text('3 条评论',exact=True).count()==1); a.goto(B); a.wait_for_timeout(1500); check('重启前记的牌自动补传', rows(a)==3 and server_hands(a)==3,(rows(a),server_hands(a)))
     step('服务器被杀后恢复',s)
     # ---- 7 登录过期时评论
     def s():
-        cc.clear_cookies(); c.goto(url[0]); c.wait_for_timeout(800); c.locator('textarea').fill('过期了也能接着发'); btn(c,'发送').click(); c.wait_for_timeout(700); m=btn(c,'已有账号，去登录'); check('登录过期时评论，直接引导重新登录', m.count()==1); 
+        cc.clear_cookies(); c.goto(url[0]); c.wait_for_timeout(800); c.locator('textarea').fill('过期了也能接着发'); btn(c,'发送').click(); c.wait_for_timeout(700); m=btn(c,'登录'); check('登录过期时评论，直接引导重新登录', m.count()==1); 
         if m.count(): m.click()
         else: c.goto(B+'/login')
         c.wait_for_timeout(300); c.locator('input[type=email]').fill('friend@x.co'); c.locator('input[type=password]').fill('password1'); c.locator('form button[type=submit]').click(); c.wait_for_timeout(1200); check('重新登录后回到帖子，字还在', c.url==url[0] and c.locator('textarea').input_value()=='过期了也能接着发', c.url)
@@ -113,7 +113,7 @@ def main():
     # ---- 8 改公开范围、公布后续
     def s():
         a.goto(B); a.wait_for_timeout(500); a.locator('.hrow a').nth(1).click(); btn(a,'分享这手牌').click(); a.wait_for_selector('.share-img img'); a.locator('.cuts button',has_text='转牌').click(); btn(a,'更新到社区').click(); a.wait_for_url('**/p/*'); c.goto(url[0]); c.wait_for_timeout(800); check('楼主换了提问的街，旧票清空、可以重新投', c.locator('.vote-b').count()==1); c.locator('.vote-b button').first.click(); c.wait_for_timeout(500)
-        a.goto(url[0]); btn(a,'公布',True).click(); a.wait_for_timeout(600); reload(a,700); reload(c,800); check('公布后双方刷新都看到结果', '+41' in a.inner_text('.phand') and '+41' in c.inner_text('.phand')); c.goto(B+'/notifications'); c.wait_for_timeout(700); check('参与者收到公布通知', c.get_by_text('公布了后续').count()>0)
+        a.goto(url[0]); btn(a,'公布后续',True).click(); a.wait_for_timeout(600); reload(a,700); reload(c,800); check('公布后双方刷新都看到结果', '+41' in a.inner_text('.phand') and '+41' in c.inner_text('.phand')); c.goto(B+'/notifications'); c.wait_for_timeout(700); check('参与者收到公布通知', c.get_by_text('公布了后续').count()>0)
     step('公布后续',s)
     # ---- 9 从帖子返回社区
     def s():

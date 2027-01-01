@@ -11,10 +11,10 @@ export function sampleHand(): Hand {
 const second = (): Hand => ({ ...sampleHand(), heroId: 5, players: positions(6).map((pos, id) => ({ id, pos, name: "", stack: null, cards: id === 5 ? ["Qs", "Js"] : [null, null] })),
   events: [a(0, "fold"), a(1, "fold"), a(2, "fold"), a(3, "raise", 5), a(4, "fold"), a(5, "call"), b("Ts", "9d", "2s"), a(5, "check"), a(3, "raise", 7), a(5, "raise", 24), a(3, "call"), b("4h"), a(5, "raise", 40), a(3, "call"), b("Kc"), a(5, "raise", 120), a(3, "fold")] });
 const text = (t: string, p: Partial<Hand> = {}): Hand => ({ ...parseShorthand(t, { sb: 1, bb: 2, n: 6 }).hand!, session: "", sessionId: "demo", ...p });
-const QQ = "6人 1/2 筹码200 我BB QsQd\nCO加注6 我加22 CO跟\n翻牌 Jd8c2h 我下20 CO跟\n转牌 Js 我过 CO下50 我跟\n河牌 3h 我过 CO过\nCO AdTd", DRAW = "6人 2/5 筹码500 我CO 9h8h\n我加注15 BTN跟\n翻牌 7h6c2h 我下20 BTN加60 我跟\n转牌 Kd 我过 BTN下120 我弃", AA = "6人 1/2 筹码300 我UTG AsAc\n我加注6 CO跟 BB跟\n翻牌 Qh9d4s BB过 我下12 CO跟 BB弃\n转牌 2c 我下35 CO跟\n河牌 Ks 我下90 CO跟\nCO KhQd";
+const QQ = "6人 1/2 筹码200 我BB QsQd\nCO加注6 我加22 CO跟\n翻牌 Jd8c2h 我下20 CO跟\n转牌 Js 我过 CO下50 我跟\n河牌 3h 我过 CO过\nCO AdTd", WATCH = "6人 1/2 筹码300 我UTG\n我弃 CO加注6 BTN加20 CO跟\n翻牌 Jh8h3c CO过 BTN下25 CO跟\n转牌 2s CO过 BTN下60 CO跟\n河牌 Jc CO过 BTN下120 CO跟\nCO TcTs BTN AhQh", DRAW = "6人 2/5 筹码500 我CO 9h8h\n我加注15 BTN跟\n翻牌 7h6c2h 我下20 BTN加60 我跟\n转牌 Kd 我过 BTN下120 我弃", AA = "6人 1/2 筹码300 我UTG AsAc\n我加注6 CO跟 BB跟\n翻牌 Qh9d4s BB过 我下12 CO跟 BB弃\n转牌 2c 我下35 CO跟\n河牌 Ks 我下90 CO跟\nCO KhQd";
 /** 体验版的示例牌谱，分在不同日期和文件夹里 */
 export const demoHands = (): Hand[] => { const D = 864e5, now = Date.now(); return [
-  { ...sampleHand(), session: "老王家", star: true }, text(DRAW, { session: "老王家", playedAt: now - 2 * 36e5 }), text(QQ, { session: "老王家", playedAt: now - 3 * 36e5 }),
+  { ...sampleHand(), session: "老王家", star: true }, text(DRAW, { session: "老王家", playedAt: now - 2 * 36e5 }), text(WATCH, { session: "老王家", playedAt: now - 2.5 * 36e5 }), text(QQ, { session: "老王家", playedAt: now - 3 * 36e5 }),
   text(AA, { session: "深圳出差", playedAt: now - 6 * D, star: true, note: "河牌他跟得很快，是不是下小了" }), text(DRAW, { session: "深圳出差", playedAt: now - 6 * D - 36e5 }), text(QQ, { playedAt: now - 13 * D }), text(AA, { playedAt: now - 34 * D })]; };
 let user: any = null; const posts: any[] = [], cms: any[] = [], votes: Record<string, any> = {}, ago = (m: number) => Date.now() - m * 6e4, iso = (t: number) => new Date(t).toISOString();
 const withCut = (p: any) => { const cut = p.ask ?? p.cut ?? null; return { ...p, cut, closed: cut !== null }; };

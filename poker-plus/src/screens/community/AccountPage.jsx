@@ -123,17 +123,17 @@ export default function AccountPage({ onBack, onNavigate }) {
         <div className="two"><button className="btn" onClick={() => setEditing(false)}>取消</button><button className="btn pri" onClick={handleSave} disabled={saving || !nickname.trim()}>{saving ? '保存中…' : '保存'}</button></div>
       </div> : <button className="me-h" onClick={() => { setNickname(profile?.nickname || ''); setBio(profile?.bio || ''); setSaveError(''); setEditing(true); }}><UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={60} /><span style={{ flex: 1, minWidth: 0 }}><b className="one">{profile?.nickname}</b><small>{user?.email}</small></span><span className="link">编辑</span></button>)}
       <section className="sec"><h2>牌谱备份</h2><SyncChip />
-        <ul className="rows"><Row icon={Download} label="导出备份文件" value={`${handsOf(store).length} 手`} onClick={doExport} /><Row icon={Upload} label="导入备份文件" onClick={() => importRef.current?.click()} /></ul>
+        <ul className="rows"><Row icon={Download} label="导出备份文件" onClick={doExport} /><Row icon={Upload} label="导入备份文件" onClick={() => importRef.current?.click()} /></ul>
         <input ref={importRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { doImport(e.target.files?.[0]); e.target.value = ''; }} /></section>
       <section className="sec"><ul className="rows">
         {isLoggedIn && <Row icon={Lock} label="修改密码" aria-expanded={showPwForm} onClick={() => { setShowPwForm(v => !v); setPwError(''); setPwDone(false); }} />}
-        {showPwForm && <li className="form" style={{ gap: 10, padding: '4px 8px 16px' }}><PwInput label="原密码" autoComplete="current-password" value={oldPw} onChange={e => setOldPw(e.target.value)} placeholder="原密码" /><PwInput label="新密码" autoComplete="new-password" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="新密码，至少 8 位，要有字母和数字" />{pwError && <p className="err" role="alert">{pwError}</p>}{pwDone && <p className="mute" role="status">密码已修改</p>}<button className="btn pri" onClick={handlePasswordChange} disabled={pwSaving || !newPw}>{pwSaving ? '保存中…' : '确认修改'}</button></li>}
+        {showPwForm && <li className="form" style={{ gap: 10, padding: '4px 8px 16px' }}><PwInput label="原密码" autoComplete="current-password" value={oldPw} onChange={e => setOldPw(e.target.value)} placeholder="原密码" /><PwInput label="新密码" autoComplete="new-password" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="新密码，至少 8 位，含字母和数字" />{pwError && <p className="err" role="alert">{pwError}</p>}{pwDone && <p className="mute" role="status">密码已修改</p>}<button className="btn pri" onClick={handlePasswordChange} disabled={pwSaving || !newPw}>{pwSaving ? '保存中…' : '确认修改'}</button></li>}
         <Row icon={MessageSquare} label="意见反馈" onClick={() => onNavigate({ screen: 'feedback' })} />
         {isLoggedIn && <><Row icon={LogOut} label="退出登录" onClick={() => setShowSignOutConfirm(true)} /><Row icon={Trash2} label="注销账号" danger onClick={() => { setShowDeleteConfirm(true); setDeleteInput(''); }} /></>}</ul></section>
 
       {showSignOutConfirm && (
-        <Sheet title="确认退出登录？" onClose={() => setShowSignOutConfirm(false)}>
-          <p className="mute">牌谱会留在本机，重新登录就能看到</p>
+        <Sheet title="退出登录？" onClose={() => setShowSignOutConfirm(false)}>
+          <p className="mute">牌谱会留在本机</p>
           <button className="btn pri" onClick={handleSignOut}>退出登录</button>
           <button className="btn" onClick={() => setShowSignOutConfirm(false)}>取消</button>
         </Sheet>

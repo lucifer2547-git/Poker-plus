@@ -254,6 +254,26 @@ export function settle(h: Hand): Result {
 }
 
 export const heroIndex = (h: Hand) => h.players.findIndex((p) => p.id === h.heroId);
+/** 这手牌有没有我的戏。只是坐在桌上、没看牌就弃了的，算在记别人的牌 */
+export function mine(h: Hand) {
+  const hi = heroIndex(h); if (hi < 0) return false; if (h.brief || h.players[hi].cards.some(isCard)) return true;
+  return h.events.some((e) => e.t === "act" && e.p === h.heroId && e.k !== "fold" && e.k !== "check") || !stateAt(h).ps[hi].folded;
+}
+/** 要显示的输赢。没参与的牌不写 0，也不写没结果的 */
+export function myNet(h: Hand): number | null {
+  const r = settle(h), hi = heroIndex(h), n = r.net[hi]; if (!r.done || n === null || n === undefined) return null;
+  return n || h.brief || (mine(h) && stateAt(h).ps[hi].invested > 0) ? n : null;
+}
+/** 牌面的主角：先是我；没录我的牌，就看别人亮出来的，赢家优先。open=false 时不看别人的牌。都没有返回 -1 */
+export function leadOf(h: Hand, open = true): number {
+  const hi = heroIndex(h), has = (i: number) => h.players[i].cards.some(isCard); if (hi >= 0 && has(hi)) return hi; if (!open) return -1;
+  const won = settle(h).pots.flatMap((p) => p.winners ?? []); return won.find(has) ?? h.players.findIndex((_, i) => has(i));
+}
+/** 最后交手的几个人，例如“CO 对 BB” */
+export function duel(h: Hand, upto = h.events.length): string {
+  for (let i = upto; i >= 0; i--) { const s = stateAt(h, i), a = h.players.filter((_, k) => !s.ps[k].folded); if (a.length > 1) return a.length < 4 ? a.map(label).join(" 对 ") : ""; }
+  return "";
+}
 export const label = (p: Player) => p.name || p.pos || "对手";
 
 /** 已经用掉的牌 */

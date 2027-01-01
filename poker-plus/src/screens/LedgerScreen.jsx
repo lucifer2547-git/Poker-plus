@@ -23,16 +23,16 @@ export default function LedgerScreen({ onBack }) {
 
   return (
     <main className="rec page has-foot">
-      <Bar title="资金记录" onBack={onBack} right={savedLocations.length > 1 && <button className="link" onClick={() => setSheet('loc')}>按地点看</button>} />
+      <Bar title="资金记录" onBack={onBack} right={savedLocations.length > 1 && <button className="link" onClick={() => setSheet('loc')}>地点</button>} />
       {loading ? null : !records.length ? (
-        <p className="empty">每场填买入和离桌两个数，这里会画出长期走势。</p>
+        <p className="empty">还没有记录</p>
       ) : <>
         {(years.length > 1 || savedLocations.length > 1) && <div className="fil">
           {years.length > 1 && <select aria-label="年份" value={year} onChange={(e) => setYear(e.target.value)}><option value="">全部年份</option>{years.map((y) => <option key={y} value={y}>{y} 年</option>)}</select>}
           {savedLocations.length > 1 && <select aria-label="地点" value={loc} onChange={(e) => setLoc(e.target.value)}><option value="">全部地点</option>{savedLocations.map((l) => <option key={l} value={l}>{l}</option>)}</select>}
         </div>}
-        {!rs.length ? <p className="empty">这个条件下没有记录。</p> : <>
-          <div className="total"><span>总输赢</span><b className={tone(total)}>{money(total)}</b></div><dl className="facts"><div><dt>场次</dt><dd>{rs.length}</dd></div><div><dt>场均</dt><dd>{money(Math.round(total / rs.length))}</dd></div>{hours > 0 && <div><dt>每小时</dt><dd>{money(Math.round(timed / hours))}</dd></div>}</dl>
+        {!rs.length ? <p className="empty">没有记录</p> : <>
+          <div className="total"><span className="sr-only">总输赢</span><b className={tone(total)}>{money(total)}</b></div><dl className="facts"><div><dt>场次</dt><dd>{rs.length}</dd></div><div><dt>场均</dt><dd>{money(Math.round(total / rs.length))}</dd></div>{hours > 0 && <div><dt>每小时</dt><dd>{money(Math.round(timed / hours))}</dd></div>}</dl>
           {line.length > 2 && <Curve title="累计输赢" line={line} />}
           <section className="sec"><ul className="rows lrows" aria-label="每一场">{rs.map((r) => <li key={r.id}><button onClick={() => setSheet(r)}><span>{day(r.date)}<small className="one">{[r.location, blinds(r), r.notes].filter(Boolean).join('　')}</small></span><b className={`net ${tone(r.profit)}`}>{money(r.profit)}</b></button></li>)}</ul></section>
         </>}

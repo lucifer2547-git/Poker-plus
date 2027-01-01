@@ -1,7 +1,7 @@
 // 分享海报，3:4。一眼只看三样东西：问题、我的牌、公共牌。行动经过缩成底部几行小字，想细看的人扫码进帖子。
 import qrcode from "qrcode-generator";
 import { isCard, rankLabel, type Card } from "../../shared/cards.ts";
-import { STREETS, fmt, heroIndex, settle, stateAt, type Hand } from "../../shared/hand.ts";
+import { STREETS, duel, fmt, heroIndex, label, leadOf, mine, myNet, stateAt, type Hand } from "../../shared/hand.ts";
 import { SUIT_INK, SUIT_PATH } from "../record/suits.ts";
 import { brush } from "../record/art.ts";
 import { lines, money } from "../record/ui.tsx";
@@ -28,7 +28,7 @@ export async function shareImage(h: Hand, o: { title: string; ask: number | null
   // 标点不落在行首
   const wrap = (t: string, max: number) => { const out: string[] = []; let l = ""; for (const ch of t) { if (g.measureText(l + ch).width > max && l) { const k = /[，。？！、）：；”?!,.)]/.test(ch) && l.length > 1 ? l.length - 1 : l.length; out.push(l.slice(0, k)); l = l.slice(k) + ch; } else l += ch; } if (l) out.push(l); return out; };
 
-  const upto = o.cut ?? h.events.length, s = stateAt(h, upto), hi = heroIndex(h), hero = h.players[hi], net = o.cut === null ? settle(h).net[hi] : null;
+  const upto = o.cut ?? h.events.length, s = stateAt(h, upto), lead = h.players[leadOf(h, o.cut === null)], name = mine(h) ? h.players[heroIndex(h)].pos : lead ? label(lead) : duel(h, upto), net = o.cut === null ? myNet(h) : null;
   metal(g);
 
   // 标题：在逗号处断行，再按长短定大小。可以没有标题，牌就更大
@@ -37,11 +37,11 @@ export async function shareImage(h: Hand, o: { title: string; ask: number | null
   let y = 92 + (t ? size : 0); for (const l of ls.slice(0, 3)) { text(l, P, y, INK); y += size * 1.4; }
 
   // 牌
-  const bw = 168, gap = (W - P * 2 - bw * 5) / 4, has = s.board.length > 0, foot = 1170, head = t ? y - size * 0.55 : 60, room = foot - head, hw = Math.min(has ? (t ? 262 : 330) : 350, (room - (has ? bw * 1.4 + 50 : 0) - 70) / 1.4), top = head + Math.max(20, (room - hw * 1.4 - (has ? bw * 1.4 + 50 : 0)) / 2 - 10);
-  card(hero.cards[0], P, top, hw); card(hero.cards[1], P + hw + 22, top, hw);
+  const bw = 168, gap = (W - P * 2 - bw * 5) / 4, has = s.board.length > 0, foot = 1170, head = t ? y - size * 0.55 : 60, room = foot - head, hw = !lead ? 130 / 1.4 : Math.min(has ? (t ? 262 : 330) : 350, (room - (has ? bw * 1.4 + 50 : 0) - 70) / 1.4), top = head + Math.max(20, (room - hw * 1.4 - (has ? bw * 1.4 + 50 : 0)) / 2 - 10);
+  if (lead) { card(lead.cards[0], P, top, hw); card(lead.cards[1], P + hw + 22, top, hw); }
   if (net !== null) { let px = 150; do font((px -= 8), 400, NUM); while (g.measureText(money(net)).width > W - P - (P + hw * 2 + 60)); text(money(net), W - P, top + hw * 1.4 - 6, net < 0 ? "#d98a76" : net > 0 ? "#a9bd8f" : INK, "right"); }
   else if (!h.brief) { font(34); text("底池", W - P, top + hw * 1.4 - 128, DIM, "right"); font(118, 400, NUM); text(fmt(s.pot), W - P, top + hw * 1.4 - 6, INK, "right"); }
-  if (hero.pos) { font(40); text(hero.pos, W - P, top + 42, DIM, "right"); }
+  if (name) { font(40); lead ? text(name, W - P, top + 42, DIM, "right") : text(name, P, top + hw * 1.4 - 10, INK); }
   if (has) for (let i = 0; i < 5; i++) { const x = P + i * (bw + gap), by = top + hw * 1.4 + 50; if (i < s.board.length) card(s.board[i], x, by, bw); else { g.beginPath(); g.roundRect(x, by, bw, bw * 1.4, bw * 0.1); g.strokeStyle = "#c4a56840"; g.lineWidth = 2; g.stroke(); } }
 
   // 行动经过：每条街一行，自己亮，别人暗，弃牌不写

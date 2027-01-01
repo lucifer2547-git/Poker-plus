@@ -39,9 +39,11 @@ export function brush(g: CanvasRenderingContext2D, w: number, h: number, strengt
 }
 /** 界面用的拉丝贴图，两倍精度 */
 function brushTile() { const c = document.createElement("canvas"); c.width = 896; c.height = 512; const g = c.getContext?.("2d"); if (!g) return "none"; brush(g, 896, 512, 0.04); return `url(${c.toDataURL()})`; }
+/** 牌背：底色和线。线只比底亮一点，花纹凑近才看清，不和亮着的牌面抢 */
+const BACK = ["#211a13", "#645238"] as const;
 const chipCache = new Map<number, string>();
 /** 一摞筹码的图片地址 */
 export const chipSrc = (bbs: number) => { const k = Math.max(1, Math.round(bbs)); if (!chipCache.has(k)) chipCache.set(k, `data:image/svg+xml,${encodeURIComponent(chipStack(chipsFor(k)))}`); return chipCache.get(k)!; };
 if (typeof document !== "undefined") {
-  const st = document.documentElement.style; st.setProperty("--back", uri(cardBack("#1f1812", "#a98c58"))); st.setProperty("--back-s", uri(cardBack("#1f1812", "#a98c58", false))); st.setProperty("--brushed", brushTile());
+  const st = document.documentElement.style; st.setProperty("--back", uri(cardBack(...BACK))); st.setProperty("--back-s", uri(cardBack(...BACK, false))); st.setProperty("--brushed", brushTile());
 }

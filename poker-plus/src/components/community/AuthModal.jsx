@@ -10,9 +10,8 @@ export default function AuthModal({ open, onClose, onNavigate }) {
   const to = (screen) => { ls.set('pp_after', here()); onClose(); onNavigate({ screen }); };
   return (
     <Sheet title="登录后继续" onClose={onClose}>
-      <p className="mute">写好的内容会留着，登录后接着发</p>
-      <button className="btn pri" onClick={() => to('register')}>注册新账号</button>
-      <button className="btn" onClick={() => to('login')}>已有账号，去登录</button>
+      <button className="btn pri" onClick={() => to('register')}>注册</button>
+      <button className="btn" onClick={() => to('login')}>登录</button>
     </Sheet>
   );
 }

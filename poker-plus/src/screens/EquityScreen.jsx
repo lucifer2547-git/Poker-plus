@@ -37,7 +37,7 @@ export default function EquityScreen({ onBack }) {
           return (
             <li key={p.id} className="eq">
               <button className="eq-c" onClick={() => setPick(p.id)}><span className="sr-only">{ready(p) ? '修改' : '录'}第 {i + 1} 手牌</span>{ready(p) ? <Pcs cs={p.cards} size="l" /> : <span className="pcs"><span className="pc l hole" /><span className="pc l hole" /></span>}</button>
-              <span>{!full && !i && <span className="mute">点空位录牌，录够两手自动算</span>}{r && r.tiePct > 0 && <small>平分 {r.tiePct}%</small>}</span>
+              <span>{!full && !i && <span className="mute">点空位录牌</span>}{r && r.tiePct > 0 && <small>平分 {r.tiePct}%</small>}</span>
               <span style={{ display: 'flex', alignItems: 'center' }}>{ready(p) && full > 1 && <b className={`eq-w ${lead ? 'lead' : ''}`}>{r ? <>{r.winPct.toFixed(1)}<i>%</i></> : '…'}</b>}{ready(p) && full > 2 && <button className="ib" style={{ marginRight: -10 }} aria-label={`移除第 ${i + 1} 手牌`} onClick={() => put({ players: players.filter((x) => x.id !== p.id) })}><X /></button>}</span>
             </li>
           );

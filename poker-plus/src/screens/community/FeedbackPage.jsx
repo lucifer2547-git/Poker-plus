@@ -17,9 +17,9 @@ export default function FeedbackPage({ onBack }) {
     <main className="rec page">
       <Bar title="意见反馈" onBack={onBack} />
       <div className="picks" role="group" aria-label="反馈类型">{CATEGORIES.map(([v, t]) => <button key={v} aria-pressed={category === v} onClick={() => setCategory(v)}>{t}</button>)}</div>
-      <label className="field" style={{ margin: "24px 0" }}><span className="sr-only">详细描述</span><textarea rows={7} maxLength={500} placeholder="在哪个页面、做了什么、看到了什么…" value={content} onChange={(e) => setContent(e.target.value)} /><small>{content.trim().length < 10 ? '至少 10 个字' : `${content.length}/500`}</small></label>
+      <label className="field" style={{ margin: "24px 0" }}><span className="sr-only">详细描述</span><textarea rows={7} maxLength={500} placeholder="问题或想法" value={content} onChange={(e) => setContent(e.target.value)} />{content && content.trim().length < 10 ? <small>至少 10 个字</small> : content.length > 400 && <small>{content.length}/500</small>}</label>
       {error && <p className="err" role="alert">{error}</p>}
-      <button className="btn pri" disabled={busy || content.trim().length < 10} onClick={submit}>{busy ? '提交中…' : '提交反馈'}</button>
+      <button className="btn pri" disabled={busy || content.trim().length < 10} onClick={submit}>{busy ? '提交中…' : '提交'}</button>
     </main>
   );
 }

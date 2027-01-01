@@ -1,7 +1,7 @@
 import { evaluate, isCard, rankLabel, type Card } from "../../shared/cards.ts";
-import { STREETS, fmt, heroIndex, label, legal, settle, stateAt, streetEnd, type Act, type Hand } from "../../shared/hand.ts";
-/** 我做过决定的每个点（events 下标） */
-export const decisions = (h: Hand) => h.events.flatMap((e, i) => {
+import { STREETS, duel, fmt, heroIndex, label, leadOf, legal, mine, myNet, stateAt, streetEnd, type Act, type Hand } from "../../shared/hand.ts";
+/** 我做过决定的每个点（events 下标）。记别人的牌时没有 */
+export const decisions = (h: Hand) => (mine(h) ? h.events : []).flatMap((e, i) => {
   if (e.t !== "act" || e.p !== h.heroId) return [];
   const s = stateAt(h, i), l = legal(h, s); const hi = heroIndex(h);
   if (s.toAct !== hi || !l) return [];
@@ -35,14 +35,19 @@ export function madeOf(cards: (Card | null)[], board: (Card | null)[]): string {
   }
   return t || "高张";
 }
+const handText = (cs: Card[]) => (cs.length !== 2 ? "" : cs[0][0] === cs[1][0] ? rankLabel(cs[0]) + rankLabel(cs[1]) : `${rankLabel(cs[0])}${rankLabel(cs[1])}${cs[0][1] === cs[1][1] ? "同花" : ""}`);
 /** 自动写的标题：先说局面（几次加注的底池、我中了什么），再问一句。用户可以改，也可以不要 */
 export function autoTitle(h: Hand, ask: number | null, cut: number | null = null) {
+  if (!mine(h)) { // 别人的牌：说谁对谁，没公开的手牌不提
+    const k = cut === null ? leadOf(h) : -1, cards = k >= 0 ? handText(h.players[k].cards.filter(isCard)) : "", who = cards ? `${label(h.players[k])} 拿 ${cards}` : duel(h, cut ?? undefined) || "这手牌";
+    return cut === null ? `${who}，大家怎么看？` : `${who}，打到${STREETS[stateAt(h, cut).street]}，后面怎么走？`;
+  }
   const d = decisions(h).find((x) => x.i === ask), at = stateAt(h, ask ?? cut ?? undefined), me = h.players[heroIndex(h)], cs = me.cards.filter(isCard), won = (n: number | null) => (n ? (n > 0 ? `赢了 ${fmt(n)}，打得对吗？` : `输了 ${fmt(-n)}，问题在哪？`) : "大家怎么看？");
   const pre = h.events.slice(0, h.events.findIndex((e) => e.t === "board") < 0 ? undefined : h.events.findIndex((e) => e.t === "board")).filter((e) => e.t === "act" && (e.k === "raise" || e.k === "allin")).length;
-  const hand = cs.length === 2 ? (cs[0][0] === cs[1][0] ? rankLabel(cs[0]) + rankLabel(cs[1]) : `${rankLabel(cs[0])}${rankLabel(cs[1])}${cs[0][1] === cs[1][1] ? "同花" : ""}`) : "", made = madeOf(me.cards, at.board);
+  const hand = handText(cs), made = madeOf(me.cards, at.board);
   const where = h.startStreet || h.brief || at.street === 0 ? me.pos : pre > 2 ? "4bet 底池" : pre === 2 ? "3bet 底池" : me.pos, lead = made ? `${where}${/池$/.test(where) || !where ? "" : " "}${made}，` : hand ? `${where}${where ? " " : ""}拿 ${hand}，` : where ? `我在 ${where}，` : "";
   if (h.brief) return lead + won(h.brief.net);
-  if (!d) return lead + (cut !== null ? `打到${STREETS[at.street]}，后面怎么走？` : won(settle(h).net[heroIndex(h)]));
+  if (!d) return lead + (cut !== null ? `打到${STREETS[at.street]}，后面怎么走？` : won(myNet(h)));
   const did = d.what.match(/(下注|加注到|全下) [\d.]+/)?.[0];
   return `${lead}${STREETS[d.street]}${d.toCall > 0 ? (did ? `他${did}，${d.street ? "跟吗" : "怎么打"}？` : "怎么打？") : d.what === "前面过牌" ? "他过牌，下不下？" : "轮到我，下不下？"}`;
 }

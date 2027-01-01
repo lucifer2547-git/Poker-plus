@@ -29,3 +29,12 @@ test("极速记", () => {
   const h = newHand({ players: [{ id: 0, pos: "BTN", name: "", stack: null, cards: ["Ah", "Kh"] }], brief: { net: -120 }, blinds: false, events: [{ t: "board", cards: ["Kd", "7c", "2h"] }] });
   assert.ok(isHand(h)); assert.equal(settle(h).net[0], -120); assert.equal(settle(h).names[0], "一对"); assert.ok(isHand({ ...h, brief: { net: null } })); assert.ok(!isHand({ ...h, brief: { net: "x" } })); assert.ok(!isHand({ ...h, brief: undefined }));
 });
+
+test("别人的牌：不显示 0，牌面换成亮牌的人", async () => {
+  const { duel, leadOf, mine, myNet } = await import("../../shared/hand.ts"); const p = (t: string) => parseShorthand(t, { sb: 1, bb: 2, n: 6 }).hand!;
+  const other = p("6人 1/2 筹码200 我UTG\n我弃 CO加注6 BTN加18 CO跟\n翻牌 Kd7c2h CO过 BTN下20 CO跟\n转牌 Ts CO过 BTN过\n河牌 3h CO过 BTN过\nCO 7d7s BTN AhKh");
+  assert.equal(mine(other), false); assert.equal(myNet(other), null); assert.equal(other.players[leadOf(other)].pos, "CO"); assert.equal(leadOf(other, false), -1); assert.equal(duel(other), "CO 对 BTN");
+  const fold = p("6人 1/2 筹码200 我UTG\n我弃 CO加注6 BTN加18 CO弃"); assert.equal(myNet(fold), null); assert.equal(duel(fold), "CO 对 BTN");
+  const blind = p("6人 1/2 筹码200 我BB\nCO加注6 BTN加18 我弃 CO弃"); assert.equal(myNet(blind), -2);
+  const me = p("6人 1/2 筹码200 我BTN AhKh\nCO加注6 我加18 CO弃"); assert.equal(mine(me), true); assert.equal(myNet(me), 9); assert.equal(me.players[leadOf(me)].pos, "BTN");
+});

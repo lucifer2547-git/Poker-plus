@@ -23,7 +23,7 @@ export default function CommunityFeed({ onNavigate }) {
         <button className="ib" style={{ position: 'relative' }} aria-label={unreadCount > 0 ? `通知，${unreadCount} 条未读` : '通知'} onClick={() => onNavigate({ screen: isLoggedIn ? 'notifications' : 'login' })}><Bell />{unreadCount > 0 && <span className="dot">{unreadCount}</span>}</button></header>
       <main><h1 className="sr-only">社区</h1>
         {error && !posts.length ? <div className="empty" style={{ padding: '40px 20px' }}><p>{error}</p><button className="link" style={{ marginLeft: -8 }} onClick={refresh}>重新加载</button></div>
-          : <PostList posts={posts} loading={loading} onNavigate={onNavigate} empty="还没有人分享。你来第一个。" />}
+          : <PostList posts={posts} loading={loading} onNavigate={onNavigate} empty="还没有人分享" />}
       </main>
     </div>
   );

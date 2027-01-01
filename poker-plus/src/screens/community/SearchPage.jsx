@@ -41,7 +41,7 @@ export default function SearchPage({ onBack, onNavigate }) {
       <main><h1 className="sr-only">搜索</h1>
         {searched && <div className="sub" style={{ margin: '0 20px 8px' }}>{TYPE_TABS.map(t => <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>}
         {!searched && <div className="picks" style={{ padding: '20px' }}>{['短码', '河牌', '全下', '诈唬'].map(t => <button key={t} onClick={() => setQuery(t)}>{t}</button>)}</div>}
-        {searched && <PostList posts={results} loading={loading} onNavigate={onNavigate} empty={`没有找到“${query}”，换个词试试。`} />}</main>
+        {searched && <PostList posts={results} loading={loading} onNavigate={onNavigate} empty={"没有找到"} />}</main>
     </div>
   );
 }

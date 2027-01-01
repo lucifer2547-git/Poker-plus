@@ -42,8 +42,8 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
         {post.body && <p className="body">{post.body}</p>}
         <p className="meta">{when(post.created)}{!post.listed && '　仅链接可见'}{post.tags?.length > 0 && `　${post.tags.map(t => `#${t}`).join('　')}`}</p>
         {post.hand && <PostHand post={post} vote={vote} castVote={castVote} reveal={reveal} />}
-        <section className="sec"><h2>{total ? `${total} 条评论` : '评论'}</h2>
-          {!total ? <p className="mute">还没有人说话</p> : comments.map(c => <CommentThread key={c.id} comment={c} onReply={setReplyTo} onDelete={(id) => deleteComment(id).catch(e => toast(e.message))} onNeedAuth={needAuth} />)}</section>
+        {total > 0 && <section className="sec"><h2>{total} 条评论</h2>
+          {comments.map(c => <CommentThread key={c.id} comment={c} onReply={setReplyTo} onDelete={(id) => deleteComment(id).catch(e => toast(e.message))} onNeedAuth={needAuth} />)}</section>}
       </main>
       <aside aria-label="写评论"><CommentInput post={post} onSubmit={comment} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={busy} onNeedAuth={needAuth} /></aside>
       <AuthModal open={open === 'auth'} onClose={() => setOpen('')} onNavigate={onNavigate} />

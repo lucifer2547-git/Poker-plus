@@ -25,9 +25,9 @@ export function Data() {
   const pct = (x: number | null) => (x === null ? "无" : Math.round(x) + "%"); const mx = Math.max(1, ...Object.values(d.by).map((b) => Math.abs(b.bb)));
   return <main className="rec page"><Bar title="分析" />
     {groups.length > 1 && <div className="fil"><select aria-label="文件夹" value={k} onChange={(e) => setK(e.target.value)}><option value="">全部牌谱</option>{groups.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></div>}
-    {!d.n ? <p className="empty">记完一手有结果的牌，这里就会开始统计。</p> : <>
-      <div className="total"><span>总输赢</span><b className={tone(d.net)}>{money(d.net)}</b></div><dl className="facts"><div><dt>手数</dt><dd>{d.n}</dd></div><div><dt>每百手</dt><dd>{money(Math.round(d.per))} BB</dd></div><div><dt>入池率</dt><dd>{pct(d.vpip)}</dd></div><div><dt>翻前加注率</dt><dd>{pct(d.pfr)}</dd></div></dl>
+    {!d.n ? <p className="empty">还没有数据</p> : <>
+      <div className="total"><span className="sr-only">总输赢</span><b className={tone(d.net)}>{money(d.net)}</b></div><dl className="facts"><div><dt>手数</dt><dd>{d.n}</dd></div><div><dt>每百手</dt><dd>{money(Math.round(d.per))} BB</dd></div><div><dt>入池率</dt><dd>{pct(d.vpip)}</dd></div><div><dt>翻前加注率</dt><dd>{pct(d.pfr)}</dd></div></dl>
       {L.length > 2 && <Curve title="累计输赢" line={L} />}
-      <section className="sec"><h2>各位置<span className="mute" style={{ fontWeight: 400, marginLeft: 8 }}>按大盲算</span></h2><div className="pos">{ORD.filter((p) => d.by[p]).map((p) => { const b = d.by[p]; return <div key={p}><span>{p}</span><i><em className={b.bb < 0 ? "neg" : ""} style={{ width: `${(Math.abs(b.bb) / mx) * 50}%` }} /></i><b className={tone(b.bb)}>{money(Math.round(b.bb * 10) / 10)}</b><small>{b.n} 手</small></div>; })}</div></section></>}
+      <section className="sec"><h2>各位置<span className="mute" style={{ fontWeight: 400, marginLeft: 8 }}>BB</span></h2><div className="pos">{ORD.filter((p) => d.by[p]).map((p) => { const b = d.by[p]; return <div key={p}><span>{p}</span><i><em className={b.bb < 0 ? "neg" : ""} style={{ width: `${(Math.abs(b.bb) / mx) * 50}%` }} /></i><b className={tone(b.bb)}>{money(Math.round(b.bb * 10) / 10)}</b><small>{b.n} 手</small></div>; })}</div></section></>}
   </main>;
 }
