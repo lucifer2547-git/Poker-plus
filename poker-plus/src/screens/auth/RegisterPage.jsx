@@ -27,18 +27,18 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
   return (
     <main className="rec page">
       <Bar title="" onBack={onBack} />
-      <div><h1 className="auth-t">创建账号</h1><p className="mute">牌谱自动备份，还能发帖和评论</p></div>
-      <form onSubmit={submit} className="lform" noValidate>
+      <h1 className="q">注册<small>牌谱自动备份，换手机也能找回</small></h1>
+      <form onSubmit={submit} className="form" style={{ gap: 12 }} noValidate>
         <div className="relative">
           <input className="inp pr-12" name="nickname" autoComplete="nickname" spellCheck={false} aria-label="昵称" placeholder="昵称" maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} />
-          <button type="button" aria-label="换一个随机昵称" onClick={() => setNickname(randomNickname())} className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center text-gray-500"><Shuffle aria-hidden /></button>
+          <button type="button" aria-label="换一个随机昵称" onClick={() => setNickname(randomNickname())} className="ib absolute right-1 top-1"><Shuffle aria-hidden /></button>
         </div>
         <input className="inp" type="email" name="email" autoComplete="email" spellCheck={false} aria-label="邮箱" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} />
         <PwInput name="password" autoComplete="new-password" placeholder="密码，至少 8 位，要有字母和数字" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p className="err" role="alert">{error}</p>}
         <button type="submit" disabled={loading} className="btn pri">{loading ? '注册中…' : '注册'}</button>
       </form>
-      <button onClick={onGoLogin} className="link c">已有账号，去登录</button>
+      <button onClick={onGoLogin} className="link c" style={{ marginTop: 20 }}>已有账号，去登录</button>
     </main>
   );
 }

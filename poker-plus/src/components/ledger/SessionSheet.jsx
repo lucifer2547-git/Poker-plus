@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Num, Sheet, money, tone } from '../../record/ui.tsx';
 
 const ANTES = [['', '无'], ['standard', '标准前注'], ['big_blind', '大盲前注'], ['button', 'BTN 前注']];
@@ -32,7 +33,7 @@ export default function SessionSheet({ record, last, locations, onSave, onDelete
   };
   return (
     <Sheet title={record ? '编辑这一场' : '记一场'} onClose={onClose}>
-      <form className="lform" onSubmit={submit} noValidate>
+      <form className="form" onSubmit={submit} noValidate>
         <div className="two bigf"><Num label="买入" value={f.buyIn} onChange={set('buyIn')} /><Num label="离桌" value={f.cashOut} onChange={set('cashOut')} /></div>
         {profit !== null && <p className="lres" role="status">这一场 <b className={`net ${tone(profit)}`}>{money(profit)}</b></p>}
         <div className="two"><Num label="小盲" value={f.sb} onChange={set('sb')} /><Num label="大盲" value={f.bb} onChange={set('bb')} /></div>
@@ -40,15 +41,15 @@ export default function SessionSheet({ record, last, locations, onSave, onDelete
         <label className="field"><span>地点</span><input autoComplete="off" maxLength={30} list="ledger-loc" placeholder="选填" value={f.location} onChange={ev('location')} /></label>
         <datalist id="ledger-loc">{locations.map((l) => <option key={l} value={l} />)}</datalist>
         <details className="more" open={!!record && !!(f.duration || f.playerCount || f.notes || f.anteType || f.straddleType)}>
-          <summary>时长、人数、前注、备注</summary>
-          <div className="lform">
+          <summary>更多<ChevronDown aria-hidden /></summary>
+          <div className="form">
             <div className="two"><Num label="时长（小时）" value={f.duration} onChange={set('duration')} /><Num label="几个人打" value={f.playerCount} onChange={set('playerCount')} /></div>
             <div className="two"><label className="field"><span>前注</span><select value={f.anteType} onChange={ev('anteType')}>{ANTES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>{f.anteType && <Num label="前注金额" value={f.anteAmount} onChange={set('anteAmount')} />}</div>
             <div className="two"><label className="field"><span>Straddle</span><select value={f.straddleType} onChange={ev('straddleType')}>{STRADDLES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>{f.straddleType && <Num label="Straddle 金额" value={f.straddleAmount} onChange={set('straddleAmount')} />}</div>
             <label className="field"><span>备注</span><textarea rows={3} maxLength={500} value={f.notes} onChange={ev('notes')} /></label>
           </div>
         </details>
-        <div className="share-f lform-f">
+        <div className="form" style={{ gap: 10 }}>
           {err && <p className="err" role="alert">{err}</p>}
           <button className="btn pri" type="submit">保存</button>
           {record && <button className="btn danger" type="button" onClick={onDelete}>删除这一场</button>}

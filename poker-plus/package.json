@@ -1,7 +1,7 @@
 {
   "name": "poker-plus",
   "private": true,
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Poker+ Mobile MVP App",
   "type": "module",
   "scripts": {
@@ -18,8 +18,8 @@
     "hono": "^5.0.7"
   },
   "devDependencies": {
-    "@fontsource/barlow-condensed": "^6.0.2",
-    "@fontsource/bebas-neue": "^6.0.0",
+    "@fontsource/noto-serif-sc": "^6.0.2",
+    "@fontsource/oranienbaum": "^6.0.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",

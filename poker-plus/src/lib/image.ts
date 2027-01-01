@@ -1,64 +1,52 @@
-// 分享长图。微信里链接常被折叠，图片才是主要的传播形式，所以单独排版，而不是截屏。
+// 分享海报，3:4。一眼只看三样东西：问题、我的牌、公共牌。行动经过缩成底部几行小字，想细看的人扫码进帖子。
 import qrcode from "qrcode-generator";
-import { SUIT_CHAR, isCard, rankLabel, type Card } from "../../shared/cards.ts";
-import { STREETS, fmt, heroIndex, label, settle, stateAt, type Hand } from "../../shared/hand.ts";
-import { lines } from "../record/ui.tsx";
-import { choices } from "./describe.ts";
+import { isCard, rankLabel, type Card } from "../../shared/cards.ts";
+import { STREETS, fmt, heroIndex, settle, stateAt, type Hand } from "../../shared/hand.ts";
+import { SUIT_INK, SUIT_PATH } from "../record/suits.ts";
+import { lines, money } from "../record/ui.tsx";
 
-const W = 1080, P = 72;
-const C = { bg: "#ffffff", felt: "#e11d3f", ink: "#ffffff", card: "#ffffff", chip: "#e6173a", text: "#222226", mute: "#66666e", s: "#1b2433", h: "#d3303a", d: "#1f63c9", c: "#17803d" } as Record<string, string>;
-const F = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif', N = '"Barlow Condensed",' + F;
+const W = 1080, H = 1440, P = 84, INK = "#f2ede3", DIM = "#9aa89e";
+const SANS = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif', SONG = '"Noto Serif SC","Songti SC","STSong","Noto Serif CJK SC",serif', NUM = '"Oranienbaum",' + SONG;
 
-const BB = '"Bebas Neue",' + N, brand = (g: CanvasRenderingContext2D) => { const b = g.createLinearGradient(P, 0, P + 230, 0); b.addColorStop(0, "#222226"); b.addColorStop(1, "#e6173a"); return b; };
 export async function shareImage(h: Hand, o: { title: string; ask: number | null; cut: number | null; url?: string; nick?: string }): Promise<HTMLCanvasElement> {
-  await Promise.all([document.fonts?.load(`400 60px "Bebas Neue"`), document.fonts?.load(`600 60px "Barlow Condensed"`), document.fonts?.load(`700 60px "Barlow Condensed"`)]).catch(() => {});
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = 4000; const g = cv.getContext("2d")!;
-  const font = (px: number, w = 500, f = F) => (g.font = `${w} ${px}px ${f}`);
-  const rr = (x: number, y: number, w: number, hh: number, r: number, fill: string) => { g.beginPath(); g.roundRect(x, y, w, hh, r); g.fillStyle = fill; g.fill(); };
+  await Promise.race([Promise.all([document.fonts?.load(`400 60px "Oranienbaum"`), document.fonts?.load(`600 80px "Noto Serif SC"`, o.title)]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d")!;
+  const font = (px: number, w = 400, f = SANS) => (g.font = `${w} ${px}px ${f}`), text = (t: string, x: number, y: number, c: string, a: CanvasTextAlign = "left") => { g.textAlign = a; g.fillStyle = c; g.fillText(t, x, y); g.textAlign = "left"; };
   const card = (c: Card | null, x: number, y: number, w: number) => {
-    const hh = w * 1.36; if (!isCard(c)) { rr(x, y, w, hh, w * 0.12, "#ffffff2b"); return; }
-    rr(x, y, w, hh, w * 0.12, C.card); g.fillStyle = C[c[1]]; g.textAlign = "center"; font(w * 0.72, 700, N); g.fillText(rankLabel(c), x + w / 2, y + hh * 0.5); font(w * 0.5, 400, "serif"); g.fillText(SUIT_CHAR[c[1]] + "\uFE0E", x + w / 2, y + hh * 0.9); g.textAlign = "left";
+    const hh = w * 1.4; g.save(); g.shadowColor = "#00000073"; g.shadowBlur = w * 0.16; g.shadowOffsetY = w * 0.07; g.beginPath(); g.roundRect(x, y, w, hh, w * 0.1);
+    const f = g.createLinearGradient(x, y, x + w * 0.5, y + hh); f.addColorStop(0, "#fbf7ee"); f.addColorStop(1, "#e7e0d0"); g.fillStyle = isCard(c) ? f : "#2a2f2d"; g.fill(); g.restore(); if (!isCard(c)) return;
+    g.fillStyle = SUIT_INK[c[1]]; g.textBaseline = "top"; font(w * 0.82, 400, NUM); const big = w > 200; g.textAlign = big ? "left" : "center"; g.fillText(rankLabel(c), big ? x + w * 0.1 : x + w / 2, y + w * 0.07); g.textBaseline = "alphabetic"; g.textAlign = "left";
+    const k = (w * (big ? 0.46 : 0.42)) / 24; g.save(); g.translate(big ? x + w * 0.9 - 24 * k : x + w / 2 - 12 * k, y + hh - w * 0.1 - 24 * k); g.scale(k, k); g.fill(new Path2D(SUIT_PATH[c[1]])); g.restore();
   };
+  // 标点不落在行首
   const wrap = (t: string, max: number) => { const out: string[] = []; let l = ""; for (const ch of t) { if (g.measureText(l + ch).width > max && l) { const k = /[，。？！、）：；”?!,.)]/.test(ch) && l.length > 1 ? l.length - 1 : l.length; out.push(l.slice(0, k)); l = l.slice(k) + ch; } else l += ch; } if (l) out.push(l); return out; };
 
-  const upto = o.cut ?? h.events.length, s = stateAt(h, upto), hi = heroIndex(h), hero = h.players[hi];
-  g.fillStyle = C.bg; g.fillRect(0, 0, W, 4000);
-  // 标题
-  let y = 116; g.fillStyle = C.text; font(58, 700); for (const l of wrap(o.title, W - P * 2).slice(0, 3)) { g.fillText(l, P, y); y += 78; }
-  font(32); g.fillStyle = C.mute; g.fillText([!h.brief && `${h.players.length} 人${h.startStreet === 1 ? "看翻牌" : "入座"}`, h.bb > 0 && `盲注 ${fmt(h.sb)}/${fmt(h.bb)}`, o.nick && `来自 ${o.nick}`].filter(Boolean).join("，"), P, y - 8); y += 34;
-  // 牌桌区：手牌最大，公共牌其次
-  const vs = o.cut === null ? h.players.filter((p, i) => i !== hi && p.cards.some(isCard)).slice(0, 3) : []; const th = s.board.length ? 588 : 408; { const x = P - 24, w = W - x * 2, f = g.createLinearGradient(0, y, 0, y + th); f.addColorStop(0, "#ff4d63"); f.addColorStop(1, "#d9143a"); g.beginPath(); g.roundRect(x, y, w, th, 44); g.fillStyle = f; g.fill(); }
-  card(hero.cards[0], P + 24, y + 58, 200); card(hero.cards[1], P + 244, y + 58, 200);
-  const rx = P + 500; g.fillStyle = "#ffe3e6"; font(34); if (hero.pos) g.fillText(`我在 ${hero.pos}`, rx, y + 106); if (!h.brief) { g.fillText("底池", rx, y + 178); g.fillStyle = "#fff"; font(112, 700, N); g.fillText(fmt(s.pot), rx, y + 280); }
-  if (vs.length) { let vx = P + 730; let vy = y + 74; for (const p of vs) { g.fillStyle = "#ffe3e6"; font(30); g.fillText(label(p), vx, vy + 44); card(p.cards[0], vx + 92, vy, 52); card(p.cards[1], vx + 150, vy, 52); vy += 86; } }
-  if (s.board.length) for (let i = 0; i < 5; i++) { const x = P + 24 + i * 178; i < s.board.length ? card(s.board[i], x, y + 370, 124) : rr(x, y + 370, 124, 168, 15, "#00000033"); }
-  y += th + 62;
-  // 每条街一段，行动从左到右排开
-  for (const l of h.brief ? [] : lines(h, upto)) {
-    g.fillStyle = C.text; font(40, 700); g.fillText(STREETS[l.street], P, y); let x = P + 108;
-    for (const c of l.board) { if (isCard(c)) { rr(x, y - 40, 78, 52, 8, "#f2f2f4"); g.fillStyle = C[c[1]]; font(40, 700, N); g.textAlign = "center"; g.fillText(rankLabel(c) + SUIT_CHAR[c[1]] + "\uFE0E", x + 39, y); g.textAlign = "left"; } else rr(x, y - 40, 78, 52, 8, "#e6e6ea"); x += 88; }
-    g.textAlign = "right"; g.fillStyle = C.mute; font(32); g.fillText(`底池 ${fmt(l.pot)}`, W - P, y); g.textAlign = "left"; y += 62; x = P;
-    // 连续弃牌合并成一句，图上只留有用的信息
-    const acts: { t: string; hero: boolean; k: string }[] = []; let folds: string[] = [];
-    const flush = () => { if (folds.length) acts.push({ t: folds.length > 2 ? `${folds.length} 人弃牌` : folds.join("、") + " 弃牌", hero: false, k: "fold" }); folds = []; };
-    for (const a of l.acts) { if (a.k === "fold" && !a.hero) folds.push(a.who); else { flush(); acts.push({ t: `${a.who} ${a.text}`, hero: a.hero, k: a.k }); } } flush();
-    for (const a of acts) {
-      font(34, a.hero ? 700 : 500); const w = g.measureText(a.t).width + 36; if (x + w > W - P && x > P) { x = P; y += 70; }
-      rr(x, y - 42, w, 58, 12, a.hero ? C.chip : a.k === "fold" ? "transparent" : "#f2f2f4"); g.fillStyle = a.hero ? C.ink : a.k === "fold" ? C.mute : C.text; g.fillText(a.t, x + 18, y - 1); x += w + 12;
-    }
-    y += 84;
-  }
-  if (o.cut !== null) {
-    y += 4; rr(P - 24, y - 24, W - (P - 24) * 2, 156, 32, C.chip); g.fillStyle = C.ink; font(48, 700); g.fillText(o.ask !== null ? "轮到你了，怎么打？" : "后面会怎么走？", P + 16, y + 42); font(34); g.fillText(o.ask !== null ? choices(h, o.ask).map((c) => c.t).join("、") : `只公开到${STREETS[s.street]}，来社区聊聊`, P + 16, y + 98); y += 190;
-  } else {
-    const r = settle(h); if (r.done) { const n = r.net[hi]!; g.fillStyle = C.mute; font(36); g.fillText("这手结果", P, y + 26); g.fillStyle = n < 0 ? "#e0394f" : n > 0 ? "#0e9f5b" : C.text; font(84, 700, N); g.fillText((n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n)), P + 170, y + 40); y += 96; }
-  }
-  // 页脚
-  y += 10; g.fillStyle = "#ececef"; g.fillRect(P, y, W - P * 2, 2); y += 40;
+  const upto = o.cut ?? h.events.length, s = stateAt(h, upto), hi = heroIndex(h), hero = h.players[hi], net = o.cut === null ? settle(h).net[hi] : null;
+  g.fillStyle = "#101613"; g.fillRect(0, 0, W, H); const bg = g.createRadialGradient(W / 2, 300, 60, W / 2, 380, 1150); bg.addColorStop(0, "#2b473b"); bg.addColorStop(0.5, "#1a2b23"); bg.addColorStop(1, "#0f1512"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+  // 标题：先自己断句，再按字数定大小
+  const t = o.title.trim(), cutAt = t.search(/[，,]/); let size = t.length <= 16 ? 96 : t.length <= 28 ? 78 : 62, ls: string[] = [];
+  for (;; size -= 6) { font(size, 600, SONG); ls = cutAt > 0 && t.length <= 20 && g.measureText(t.slice(0, cutAt + 1)).width <= W - P * 2 && g.measureText(t.slice(cutAt + 1)).width <= W - P * 2 ? [t.slice(0, cutAt + 1), t.slice(cutAt + 1)].filter(Boolean) : wrap(t, W - P * 2); if (ls.length <= 3 || size < 50) break; }
+  let y = 92 + size; for (const l of ls.slice(0, 3)) { text(l, P, y, INK); y += size * 1.4; }
+
+  // 牌
+  const bw = 168, gap = (W - P * 2 - bw * 5) / 4, has = s.board.length > 0, foot = 1170, room = foot - (y - size * 0.55), hw = Math.min(has ? 262 : 350, (room - (has ? bw * 1.4 + 50 : 0) - 70) / 1.4), top = y - size * 0.55 + Math.max(20, (room - hw * 1.4 - (has ? bw * 1.4 + 50 : 0)) / 2 - 10);
+  card(hero.cards[0], P, top, hw); card(hero.cards[1], P + hw + 22, top, hw);
+  if (net !== null) { let px = 150; do font((px -= 8), 400, NUM); while (g.measureText(money(net)).width > W - P - (P + hw * 2 + 60)); text(money(net), W - P, top + hw * 1.4 - 6, net < 0 ? "#ea8177" : net > 0 ? "#82c99d" : INK, "right"); }
+  else if (!h.brief) { font(34); text("底池", W - P, top + hw * 1.4 - 128, DIM, "right"); font(118, 400, NUM); text(fmt(s.pot), W - P, top + hw * 1.4 - 6, INK, "right"); }
+  if (hero.pos) { font(40); text(hero.pos, W - P, top + 42, DIM, "right"); }
+  if (has) for (let i = 0; i < 5; i++) { const x = P + i * (bw + gap), by = top + hw * 1.4 + 50; if (i < s.board.length) card(s.board[i], x, by, bw); else { g.beginPath(); g.roundRect(x, by, bw, bw * 1.4, bw * 0.1); g.strokeStyle = "#ffffff1f"; g.lineWidth = 2; g.stroke(); } }
+
+  // 行动经过：每条街一行，自己亮，别人暗，弃牌不写
+  let fy = foot + 74; const rows = h.brief ? [] : lines(h, upto).map((l) => ({ st: STREETS[l.street], acts: l.acts.filter((a) => a.k !== "fold" || a.hero).map((a) => ({ me: a.hero, t: `${a.who} ${a.text.replace("加注到", "加注")}` })) })).filter((l) => l.acts.length);
+  rows.forEach((l, i) => {
+    const max = W - P * 2 - 84 - (o.url ? 236 : i > 1 ? 230 : 0), wid = (px: number) => l.acts.reduce((a, x) => (font(px, x.me ? 600 : 400), a + g.measureText(x.t).width + px * 0.9), 0); let px = 28; while (px > 18 && wid(px) > max) px--;
+    font(28); text(l.st, P, fy, "#7f8d84"); let x = P + 84; for (const a of l.acts) { font(px, a.me ? 600 : 400); text(a.t, x, fy, a.me ? INK : DIM); x += g.measureText(a.t).width + px * 0.9; } fy += 50;
+  });
+  if (!rows.length) { font(30); text([h.bb > 0 && !h.brief && `盲注 ${fmt(h.sb)}/${fmt(h.bb)}`, o.nick].filter(Boolean).join("　"), P, fy, DIM); }
   if (o.url) {
-    const q = qrcode(0, "M"); q.addData(o.url); q.make(); const m = q.getModuleCount(), sz = 196, u = sz / (m + 4); rr(W - P - sz, y, sz, sz, 14, "#fff"); g.fillStyle = "#000";
-    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) if (q.isDark(a, b)) g.fillRect(W - P - sz + (b + 2) * u, y + (a + 2) * u, u + 0.4, u + 0.4);
-    g.fillStyle = C.text; font(72, 400, BB); g.fillStyle = brand(g); g.fillText("POKER+", P, y + 74); g.fillStyle = C.mute; font(34); g.fillText(h.brief ? "长按识别，来聊聊这手牌" : o.ask !== null ? "长按识别，投票并参与讨论" : o.cut !== null ? "长按识别，说说你的看法" : "长按识别，看完整回放", P, y + 122); y += sz + 56;
-  } else { font(72, 400, BB); g.fillStyle = brand(g); g.fillText("POKER+", P, y + 48); y += 96; }
-  const out = document.createElement("canvas"); out.width = W; out.height = Math.ceil(y); out.getContext("2d")!.drawImage(cv, 0, 0); return out;
+    const q = qrcode(0, "M"); q.addData(o.url); q.make(); const m = q.getModuleCount(), z = 196, u = z / (m + 4), x0 = W - P - z, y0 = foot + 44; g.beginPath(); g.roundRect(x0, y0, z, z, 14); g.fillStyle = INK; g.fill(); g.fillStyle = "#121614";
+    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) if (q.isDark(a, b)) g.fillRect(x0 + (b + 2) * u, y0 + (a + 2) * u, u + 0.4, u + 0.4);
+  } else { font(64, 400, NUM); text("Poker+", W - P, foot + 220, INK, "right"); }
+  return cv;
 }

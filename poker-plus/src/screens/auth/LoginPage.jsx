@@ -19,15 +19,15 @@ export default function LoginPage({ onBack, onSuccess, onGoRegister }) {
   return (
     <main className="rec page">
       <Bar title="" onBack={onBack} />
-      <div><h1 className="auth-t">欢迎回来</h1><p className="mute">牌谱会自动备份，换手机也能找回</p></div>
-      <form onSubmit={submit} className="lform" noValidate>
+      <h1 className="q">登录</h1>
+      <form onSubmit={submit} className="form" style={{ gap: 12 }} noValidate>
         <input className="inp" type="email" name="email" autoComplete="email" spellCheck={false} aria-label="邮箱" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} />
         <PwInput name="password" autoComplete="current-password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p className="err" role="alert">{error}</p>}
         <button type="submit" disabled={loading} className="btn pri">{loading ? '登录中…' : '登录'}</button>
-        <p className="mute tiny">忘记密码请联系管理员重置</p>
+        
       </form>
-      <button onClick={onGoRegister} className="link c">还没有账号，去注册</button>
+      <button onClick={onGoRegister} className="link c" style={{ marginTop: 20 }}>还没有账号，去注册</button><p className="mute" style={{ textAlign: 'center', marginTop: 8 }}>忘记密码请联系管理员重置</p>
     </main>
   );
 }

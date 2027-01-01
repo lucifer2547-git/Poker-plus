@@ -8,9 +8,8 @@ import { Toasts, toast } from './record/ui.tsx';
 
 import { Flash, Home, New, Play, Quick, Text } from './record/record.tsx';
 import { HandPage } from './record/hand.tsx';
-import { FolderPage, Folders } from './record/folders.tsx';
+import { Find, FolderPage, Folders, Starred } from './record/folders.tsx';
 import { Data } from './record/data.tsx';
-import ToolsScreen from './screens/ToolsScreen';
 import LedgerScreen from './screens/LedgerScreen';
 import TableLedgerScreen from './screens/TableLedgerScreen';
 import EquityScreen from './screens/EquityScreen';
@@ -18,7 +17,8 @@ import CommunityFeed from './screens/community/CommunityFeed';
 import PostDetail from './screens/community/PostDetail';
 import CreatePost from './screens/community/CreatePost';
 import SearchPage from './screens/community/SearchPage';
-import SettingsPage from './screens/community/SettingsPage';
+import MePage from './screens/community/MePage';
+import AccountPage from './screens/community/AccountPage';
 import UserProfile from './screens/community/UserProfile';
 import NotificationsPage from './screens/community/NotificationsPage';
 import MyLikesPage from './screens/community/MyLikesPage';
@@ -27,7 +27,7 @@ import FeedbackPage from './screens/community/FeedbackPage';
 import LoginPage from './screens/auth/LoginPage';
 import RegisterPage from './screens/auth/RegisterPage';
 
-const toFeed = () => back('/feed'), toMe = () => back('/me'), toTools = () => back('/tools');
+const toFeed = () => back('/feed'), toMe = () => back('/me'), toTools = () => back('/me');
 /** 登录后回到原来要做的事，例如继续分享 */
 const leaveLogin = () => { ls.set('pp_after', null); back('/'); };
 const afterLogin = () => { const to = ls.get('pp_after', ''); ls.set('pp_after', null); to ? nav(to, true) : back('/'); toast('已登录，本机牌谱会自动备份'); };
@@ -49,14 +49,15 @@ function Page({ path }) {
     case 'text': return <Text />;
     case 'play': return <Play />;
     case 'folders': return <Folders />;
-    case 'folder': return <FolderPage key={path} dim={b} id={decodeURIComponent(path.split('/')[3] ?? '')} />;
+    case 'find': return <Find />;
+    case 'folder': return b === 'star' ? <Starred /> : <FolderPage key={path} dim={b} id={decodeURIComponent(path.split('/')[3] ?? '')} />;
     case 'h': return <HandPage key={b} id={b} />;
     case 'data': return <Data />;
     case 'tools':
       if (b === 'ledger') return <LedgerScreen onBack={toTools} />;
       if (b === 'tableLedger') return <TableLedgerScreen onBack={toTools} />;
       if (b === 'equity') return <EquityScreen onBack={toTools} />;
-      return <ToolsScreen onNavigate={(id) => nav(`/tools/${id}`)} />;
+      return <MePage onNavigate={go} />;
     case 'feed': return <CommunityFeed onNavigate={go} />;
     case 'p': return <PostDetail key={b} postId={b} onBack={toFeed} onNavigate={go} />;
     case 'talk': return <CreatePost onBack={toFeed} onSuccess={published} />;
@@ -64,7 +65,8 @@ function Page({ path }) {
     case 'search': return <SearchPage onBack={toFeed} onNavigate={go} />;
     case 'notifications': return <NotificationsPage onBack={toFeed} onNavigate={go} />;
     case 'u': return <UserProfile key={b} userId={b} onBack={toFeed} onNavigate={go} />;
-    case 'me': return <SettingsPage onBack={toMe} onNavigate={go} />;
+    case 'me': return <MePage onNavigate={go} />;
+    case 'account': return <AccountPage onBack={toMe} onNavigate={go} />;
     case 'likes': return <MyLikesPage onBack={toMe} onNavigate={go} />;
     case 'about': return <AboutPage onBack={toMe} />;
     case 'feedback': return <FeedbackPage onBack={toMe} />;
@@ -78,7 +80,7 @@ export default function App() {
   const path = usePath();
   return (
     <AuthProvider>
-      <div className="font-sans max-w-md mx-auto relative bg-white text-ink min-h-screen">
+      <div className="font-sans max-w-md mx-auto relative min-h-screen" style={{ background: 'var(--bg)' }}>
         <Page path={path} />
         {isTab(path) && <BottomTabBar />}
         <Toasts />

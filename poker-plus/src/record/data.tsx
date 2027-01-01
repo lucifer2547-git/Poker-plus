@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { heroIndex, round2, settle, stateAt, type Hand } from "../../shared/hand.ts";
 import { folderOf, handsOf, useStore } from "../lib/store.ts";
-import { Curve, money } from "./ui.tsx";
+import { Bar, Curve, money, tone } from "./ui.tsx";
 
 function stats(hs: Hand[]) {
   let net = 0, bb = 0, n = 0, vp = 0, pf = 0, pre = 0, won = 0; const line = [0]; const by: Record<string, { n: number; bb: number }> = {};
@@ -23,13 +23,11 @@ export function Data() {
   const d = useMemo(() => stats(k ? hs.filter((h) => (folderOf(h) || "未归类") === k) : hs), [s.recs, s.user, k]);
   const L = d.line;
   const pct = (x: number | null) => (x === null ? "无" : Math.round(x) + "%"); const mx = Math.max(1, ...Object.values(d.by).map((b) => Math.abs(b.bb)));
-  return <main className="rec page"><h1 className="ttl">分析</h1>
-    {groups.length > 1 && <label className="field inl"><span>文件夹</span><select value={k} onChange={(e) => setK(e.target.value)}><option value="">全部</option>{groups.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>}
-    {!d.n ? <p className="mute pad">记完一手有结果的牌，这里就会开始统计。</p> : <>
-      <div className="sum"><div><span>总输赢</span><b className={d.net > 0 ? "up" : d.net < 0 ? "down" : ""}>{money(d.net)}</b></div><dl><div><dt>手数</dt><dd>{d.n}</dd></div><div><dt>每百手（大盲）</dt><dd>{money(Math.round(d.per * 10) / 10)}</dd></div><div><dt>入池率</dt><dd>{pct(d.vpip)}</dd></div><div><dt>翻前加注率</dt><dd>{pct(d.pfr)}</dd></div></dl></div>
+  return <main className="rec page"><Bar title="分析" />
+    {groups.length > 1 && <div className="fil"><select aria-label="文件夹" value={k} onChange={(e) => setK(e.target.value)}><option value="">全部牌谱</option>{groups.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></div>}
+    {!d.n ? <p className="empty">记完一手有结果的牌，这里就会开始统计。</p> : <>
+      <div className="total"><span>总输赢</span><b className={tone(d.net)}>{money(d.net)}</b></div><dl className="facts"><div><dt>手数</dt><dd>{d.n}</dd></div><div><dt>每百手</dt><dd>{money(Math.round(d.per))} BB</dd></div><div><dt>入池率</dt><dd>{pct(d.vpip)}</dd></div><div><dt>翻前加注率</dt><dd>{pct(d.pfr)}</dd></div></dl>
       {L.length > 2 && <Curve title="累计输赢" line={L} />}
-      <h2 className="h">各位置（大盲）</h2><div className="pos">{ORD.filter((p) => d.by[p]).map((p) => { const b = d.by[p]; return <div key={p}><span>{p}</span><i><em className={b.bb < 0 ? "neg" : ""} style={{ width: `${(Math.abs(b.bb) / mx) * 50}%` }} /></i><b className={b.bb > 0 ? "up" : b.bb < 0 ? "down" : ""}>{money(Math.round(b.bb * 10) / 10)}</b><small>{b.n} 手</small></div>; })}</div>
-      {d.n < 200 && <p className="mute">手数还少，输赢主要是运气。先看入池率和加注率有没有跑偏。</p>}</>}
+      <section className="sec"><h2>各位置<span className="mute" style={{ fontWeight: 400, marginLeft: 8 }}>按大盲算</span></h2><div className="pos">{ORD.filter((p) => d.by[p]).map((p) => { const b = d.by[p]; return <div key={p}><span>{p}</span><i><em className={b.bb < 0 ? "neg" : ""} style={{ width: `${(Math.abs(b.bb) / mx) * 50}%` }} /></i><b className={tone(b.bb)}>{money(Math.round(b.bb * 10) / 10)}</b><small>{b.n} 手</small></div>; })}</div></section></>}
   </main>;
 }
-

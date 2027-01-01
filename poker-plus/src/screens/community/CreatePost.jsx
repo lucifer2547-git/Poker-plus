@@ -63,13 +63,13 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
   return (
     <main className="rec page">
       <Bar title={isEditing ? '编辑帖子' : '发起讨论'} onBack={onBack} right={<button className="btn pri btn-s" disabled={submitting} onClick={handleSubmit}>{submitting ? (isEditing ? '保存中…' : '发布中…') : isEditing ? '保存' : '发布'}</button>} />
-      {error && <p className="err" role="alert">{error}</p>}
-      <label className="field"><span>标题</span><input autoComplete="off" value={title} onChange={e => setTitle(e.target.value)} placeholder="一句话说清想聊什么" maxLength={100} />{count(100, title.length)}</label>
-      <label className="field"><span>正文{type !== 'discussion' && '（选填）'}</span><textarea value={body} onChange={e => setBody(e.target.value)} placeholder={type === 'discussion' ? '详细说说你的问题或想法…' : '补充这手牌的背景和你的思考…'} maxLength={5000} rows={7} />{count(5000, body.length)}</label>
-      <div className="field">
-        <label htmlFor="cp-tag" className="mute">标签（最多 {MAX_TAGS} 个，选填）</label>
+      {error && <p className="err" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
+      <input className="line" style={{ font: '600 23px/1.5 var(--song)', margin: '12px 0 20px' }} autoComplete="off" aria-label="标题" value={title} onChange={e => setTitle(e.target.value)} placeholder="标题" maxLength={100} />
+      <textarea className="line" aria-label="正文" value={body} onChange={e => setBody(e.target.value)} placeholder={type === 'discussion' ? '想聊点什么？' : '补充说明，可以不填'} maxLength={5000} rows={10} />{count(5000, body.length)}
+      <div className="field sec">
+        <label htmlFor="cp-tag" className="sr-only">标签</label>
         {tags.length > 0 && <div className="picks">{tags.map(tag => <button key={tag} type="button" aria-label={`删掉标签 ${tag}`} onClick={() => removeTag(tag)} className="inline-flex items-center gap-1.5">#{tag}<X size={15} aria-hidden /></button>)}</div>}
-        {tags.length < MAX_TAGS && <div className="mkf"><input id="cp-tag" autoComplete="off" enterKeyHint="done" maxLength={20} value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), addTag())} placeholder="比如：翻牌圈" /><button type="button" className="btn" disabled={!tagInput.trim()} onClick={addTag}>添加</button></div>}
+        {tags.length < MAX_TAGS && <div className="mkf"><input id="cp-tag" autoComplete="off" enterKeyHint="done" maxLength={20} value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), addTag())} placeholder="加标签" />{tagInput.trim() && <button type="button" className="btn" onClick={addTag}>添加</button>}</div>}
       </div>
     </main>
   );

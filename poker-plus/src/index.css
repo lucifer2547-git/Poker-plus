@@ -1,25 +1,4 @@
 @tailwind base;
-@tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: #f0f0f2;
-  color: #222226;
-  color-scheme: light;
-  /* 禁用移动端下拉刷新和默认手势，保证滑动组件的丝滑体验 */
-  overscroll-behavior-y: none;
-  -webkit-touch-callout: none;
-  /* 阻止页面缩放弹性问题 */
-  touch-action: manipulation;
-}
-
-/* 隐藏滚动条但保留功能 */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
-}
-/* 小于 16px 的输入框，iPhone 点一下就会把整页放大 */
-input.text-sm,input.text-xs,textarea.text-sm,select.text-sm,input[class*='text-[1']{font-size:16px}
+body{background:#0a0a0b;color:#f2ede3;color-scheme:dark;overscroll-behavior-y:none;-webkit-touch-callout:none;touch-action:manipulation}

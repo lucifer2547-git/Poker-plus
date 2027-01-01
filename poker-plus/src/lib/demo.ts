@@ -20,11 +20,11 @@ let user: any = null; const posts: any[] = [], cms: any[] = [], votes: Record<st
 const withCut = (p: any) => { const cut = p.ask ?? p.cut ?? null; return { ...p, cut, closed: cut !== null }; };
 const add = (p: any, t = Date.now()) => { posts.unshift({ body: "", tags: [], hand: null, ask: null, cut: null, closed: false, listed: true, like_count: 0, comment_count: 0, vote_count: 0, liked: false, user_id: me.id, profile: { nickname: user?.nick ?? me.nick, avatar_url: null }, can_delete: true, created: t, created_at: iso(t), ...withCut(p), type: p.hand ? "replay" : "discussion" }); votes[p.id] ??= { mine: null, counts: {} }; };
 const ex = { can_delete: false, user_id: "demo-a", profile: { nickname: "示例帖子", avatar_url: null } };
-add({ ...ex, id: "demo-post-2", title: "BB Q♠J♠，河牌成顺怎么拿价值？", hand: second(), ask: 15, vote_count: 6, like_count: 3 }, ago(300)); votes["demo-post-2"].counts = { check: 1, raise: 4, allin: 1 };
+add({ ...ex, id: "demo-post-2", title: "河牌成顺了，怎么多赢一点？", hand: second(), ask: 15, vote_count: 6, like_count: 3 }, ago(300)); votes["demo-post-2"].counts = { check: 1, raise: 4, allin: 1 };
 add({ ...ex, id: "demo-talk-1", title: "短码 20BB 进场，你们怎么调整？", body: "示例内容：最近常玩的局买入变浅，感觉同花连张不好打了。大家翻前范围会怎么改？", tags: ["短码"] }, ago(120));
-add({ ...ex, id: "demo-post-1", title: "BTN A♥K♥，河牌面对全下 232，怎么打？", body: "示例内容：对手偏紧，很少诈唬。", hand: { ...sampleHand(), session: "" }, ask: 16, vote_count: 9, like_count: 5 }, ago(60)); votes["demo-post-1"].counts = { fold: 6, call: 3 };
-add({ ...ex, id: "demo-post-4", title: "UTG A♠A♣，三条街都下了还是输", body: "示例内容：转牌该不该慢下来？", hand: text(AA), vote_count: 0, like_count: 12 }, ago(400));
-add({ ...ex, id: "demo-post-3", title: "CO 9♥8♥，打到翻牌，后面怎么走？", body: "示例内容：两头顺加同花听牌，被加注之后大家怎么计划转牌？", hand: text(DRAW), cut: 10, like_count: 7 }, ago(30));
+add({ ...ex, id: "demo-post-1", title: "河牌他全下 232，跟吗？", body: "示例内容：对手偏紧，很少诈唬。", hand: { ...sampleHand(), session: "" }, ask: 17, vote_count: 9, like_count: 5 }, ago(60)); votes["demo-post-1"].counts = { fold: 6, call: 3 };
+add({ ...ex, id: "demo-post-4", title: "三条街都下了，还是输", body: "示例内容：转牌该不该慢下来？", hand: text(AA), vote_count: 0, like_count: 12 }, ago(400));
+add({ ...ex, id: "demo-post-3", title: "两头顺加同花听，他加注到 60，跟吗？", body: "示例内容：被加注之后，大家怎么计划转牌？", hand: text(DRAW), ask: 9, like_count: 7 }, ago(30));
 const view = (p: any) => ({ ...p, hand: p.closed && p.user_id !== me.id ? cutHand(p.hand, p.cut) : p.hand });
 export async function demoApi(method: string, path: string, body: any): Promise<any> {
   const [u, qs] = path.split("?"), q = new URLSearchParams(qs), seg = u.split("/").slice(1);

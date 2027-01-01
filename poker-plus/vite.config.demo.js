@@ -3,4 +3,4 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
-export default defineConfig({ define: { 'import.meta.env.VITE_DEMO': '"1"' }, plugins: [react(), viteSingleFile()], publicDir: false, build: { outDir: 'demo', emptyOutDir: true } })
+export default defineConfig({ define: { 'import.meta.env.VITE_DEMO': '"1"' }, resolve: { alias: { '@fontsource/noto-serif-sc/600.css': new URL('./demo-src/song.css', import.meta.url).pathname } }, plugins: [react(), viteSingleFile()], publicDir: false, build: { outDir: 'demo', emptyOutDir: true } })

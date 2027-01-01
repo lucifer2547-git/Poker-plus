@@ -35,22 +35,13 @@ export default function SearchPage({ onBack, onNavigate }) {
   }, [query, tab]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-800 pb-24">
-      <header className="sticky top-0 z-20 bg-white px-1.5 pb-2.5" style={{ paddingTop: 'calc(6px + env(safe-area-inset-top))' }}>
-        <div className="flex items-center gap-1 pr-2">
-          <button aria-label="返回" onClick={onBack} className="ib"><ChevronLeft /></button>
-          <div className="search flex-1 min-w-0">
-            <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" aria-label="搜索帖子或标签" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索帖子、标签…" />
-            {query && <button aria-label="清空" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="w-10 h-10 -mr-3 grid place-items-center"><X size={17} aria-hidden /></button>}
-          </div>
-        </div>
-        {searched && <div className="flex gap-2 px-2 pt-2.5">{TYPE_TABS.map(t => <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)} className={`px-4 h-10 rounded-full text-[15px] ${tab === t.id ? 'bg-gray-700 text-ink font-bold' : 'bg-gray-800 text-gray-400'}`}>{t.label}</button>)}</div>}
-      </header>
-      <main className="p-1.5">
-        <h1 className="sr-only">搜索</h1>
-        {!searched ? <p className="text-center py-16 text-gray-500 text-[15px]">输入标题、正文或标签里的字</p>
-          : <PostList posts={results} loading={loading} onNavigate={onNavigate} empty={`没有找到“${query}”相关的帖子，换个词试试。`} />}
-      </main>
+    <div className="rec">
+      <header className="bar"><button aria-label="返回" onClick={onBack} className="ib"><ChevronLeft /></button>
+        <label className="search" style={{ marginRight: 12 }}><input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" aria-label="搜索帖子或标签" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索帖子" />{query && <button aria-label="清空" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="ib" style={{ marginRight: -14 }}><X /></button>}</label></header>
+      <main><h1 className="sr-only">搜索</h1>
+        {searched && <div className="sub" style={{ margin: '0 20px 8px' }}>{TYPE_TABS.map(t => <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>}
+        {!searched && <div className="picks" style={{ padding: '20px' }}>{['短码', '河牌', '全下', '诈唬'].map(t => <button key={t} onClick={() => setQuery(t)}>{t}</button>)}</div>}
+        {searched && <PostList posts={results} loading={loading} onNavigate={onNavigate} empty={`没有找到“${query}”，换个词试试。`} />}</main>
     </div>
   );
 }

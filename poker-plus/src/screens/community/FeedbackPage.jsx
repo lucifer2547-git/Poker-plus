@@ -12,12 +12,12 @@ export default function FeedbackPage({ onBack }) {
     try { await api('POST', '/feedback', { content: `[${category}] ${content.trim()}` }); setDone(true); }
     catch (e) { setError(e.message); } finally { setBusy(false); }
   };
-  if (done) return <main className="rec page"><Bar title="意见反馈" onBack={onBack} /><div className="lempty"><h2>收到了，谢谢</h2><p>每一条反馈我们都会看。</p></div><button className="btn" onClick={onBack}>返回</button></main>;
+  if (done) return <main className="rec page"><Bar title="意见反馈" onBack={onBack} /><p className="q">收到了，谢谢</p><button className="btn" onClick={onBack}>返回</button></main>;
   return (
     <main className="rec page">
       <Bar title="意见反馈" onBack={onBack} />
       <div className="picks" role="group" aria-label="反馈类型">{CATEGORIES.map(([v, t]) => <button key={v} aria-pressed={category === v} onClick={() => setCategory(v)}>{t}</button>)}</div>
-      <label className="field"><span>详细描述</span><textarea rows={7} maxLength={500} placeholder="在哪个页面、做了什么、看到了什么…" value={content} onChange={(e) => setContent(e.target.value)} /><small>{content.trim().length < 10 ? '至少 10 个字' : `${content.length}/500`}</small></label>
+      <label className="field" style={{ margin: "24px 0" }}><span className="sr-only">详细描述</span><textarea rows={7} maxLength={500} placeholder="在哪个页面、做了什么、看到了什么…" value={content} onChange={(e) => setContent(e.target.value)} /><small>{content.trim().length < 10 ? '至少 10 个字' : `${content.length}/500`}</small></label>
       {error && <p className="err" role="alert">{error}</p>}
       <button className="btn pri" disabled={busy || content.trim().length < 10} onClick={submit}>{busy ? '提交中…' : '提交反馈'}</button>
     </main>
