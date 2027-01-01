@@ -36,8 +36,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
   const removeTag = (tag) => setTags(prev => prev.filter(t => t !== tag));
 
   const handleSubmit = async () => {
-    if (!title.trim()) { setError('请填写标题（至少 3 个字符）'); return; }
-    if (title.length < 3) { setError('标题至少 3 个字符'); return; }
+    if ((type === 'discussion' || title.trim()) && title.trim().length < 3) { setError('标题至少 3 个字符'); return; }
     if (type === 'discussion' && body.trim().length < 10) { setError('正文至少 10 个字符'); return; }
 
     // 内容过滤
@@ -64,7 +63,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
     <main className="rec page">
       <Bar title={isEditing ? '编辑帖子' : '发起讨论'} onBack={onBack} right={<button className="btn pri btn-s" disabled={submitting} onClick={handleSubmit}>{submitting ? (isEditing ? '保存中…' : '发布中…') : isEditing ? '保存' : '发布'}</button>} />
       {error && <p className="err" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
-      <input className="line" style={{ font: '600 23px/1.5 var(--song)', margin: '12px 0 20px' }} autoComplete="off" aria-label="标题" value={title} onChange={e => setTitle(e.target.value)} placeholder="标题" maxLength={100} />
+      <input className="line" style={{ font: '600 23px/1.5 var(--song)', margin: '12px 0 20px' }} autoComplete="off" aria-label="标题" value={title} onChange={e => setTitle(e.target.value)} placeholder={type === 'discussion' ? '标题' : '标题，可以不填'} maxLength={100} />
       <textarea className="line" aria-label="正文" value={body} onChange={e => setBody(e.target.value)} placeholder={type === 'discussion' ? '想聊点什么？' : '补充说明，可以不填'} maxLength={5000} rows={10} />{count(5000, body.length)}
       <div className="field sec">
         <label htmlFor="cp-tag" className="sr-only">标签</label>

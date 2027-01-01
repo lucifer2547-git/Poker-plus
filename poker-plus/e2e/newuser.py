@@ -77,7 +77,7 @@ def main():
     # ---- 4 发帖
     url=[None]
     def s():
-        a.goto(B); a.wait_for_timeout(500); a.locator('.hrow a').first.click(); btn(a,'分享这手牌').click(); a.wait_for_selector('.share-img img'); a.locator('.cuts button',has_text='翻牌').click(); btn(a,'发到社区').dblclick(); a.wait_for_url('**/p/*'); url[0]=a.url; reload(a); check('发帖后刷新，帖子还在', a.locator('.vote').count()==1)
+        a.goto(B); a.wait_for_timeout(500); a.locator('.hrow a').first.click(); btn(a,'分享这手牌').click(); a.wait_for_selector('.share-img img'); check('自动写好标题', len(a.get_by_label('标题').input_value())>8); btn(a,'不要标题').click(); check('可以不要标题，也能再生成', a.get_by_label('标题').input_value()=='' and btn(a,'自动生成').count()==1); a.locator('.cuts button',has_text='翻牌').click(); btn(a,'发到社区').dblclick(); a.wait_for_url('**/p/*'); url[0]=a.url; reload(a); check('发帖后刷新，帖子还在', a.locator('.vote').count()==1)
         a.goto(B+'/feed'); a.wait_for_selector('.cover'); check('连点两下只发一篇', a.locator('article').count()==1, a.locator('article').count()); reload(a,800); check('社区刷新正常', a.locator('article').count()==1)
     step('发帖',s)
     def s():

@@ -1,7 +1,7 @@
 import React from 'react';
 
-// 压暗的底色，只为区分人，不抢牌面的光
-const COLORS = ['#34495f', '#2f5546', '#5f4a2c', '#5d3038', '#473a63', '#5c2f4b', '#2b5355', '#5e3d2b'];
+// 同一个棕色系里深浅不同，只为区分人
+const COLORS = ['#3d3126', '#4a3a2a', '#332b25', '#56452f', '#40302a', '#4b4034'];
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 
 export default function UserAvatar({ nickname, avatarUrl = null, size = 32 }) {

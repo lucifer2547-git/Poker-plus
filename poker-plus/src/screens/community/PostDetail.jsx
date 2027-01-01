@@ -8,7 +8,7 @@ import CommentInput from '../../components/community/CommentInput';
 import AuthModal from '../../components/community/AuthModal';
 import ReportModal from '../../components/community/ReportModal';
 import { PostHand } from '../../record/hand.tsx';
-import { Sheet, toast, when } from '../../record/ui.tsx';
+import { Phrases, Sheet, toast, when } from '../../record/ui.tsx';
 import { ls } from '../../lib/store.ts';
 import { ask, DEMO } from '../../lib/api.ts';
 
@@ -38,7 +38,7 @@ export default function PostDetail({ postId, onBack, onNavigate }) {
         <button className="by" onClick={() => onNavigate({ screen: 'userProfile', params: { userId: post.user_id } })}><UserAvatar nickname={post.profile?.nickname} avatarUrl={post.profile?.avatar_url} size={30} /><span className="one">{post.profile?.nickname}</span></button>
         <button className="ib" aria-label="更多" onClick={() => setOpen('menu')}><MoreHorizontal /></button></div>
       <main className="art">
-        <h1>{post.title}</h1>
+        {post.title ? <h1><Phrases t={post.title} /></h1> : <h1 className="sr-only">{post.profile?.nickname}的一手牌</h1>}
         {post.body && <p className="body">{post.body}</p>}
         <p className="meta">{when(post.created)}{!post.listed && '　仅链接可见'}{post.tags?.length > 0 && `　${post.tags.map(t => `#${t}`).join('　')}`}</p>
         {post.hand && <PostHand post={post} vote={vote} castVote={castVote} reveal={reveal} />}

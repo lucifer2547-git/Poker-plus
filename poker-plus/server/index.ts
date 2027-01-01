@@ -27,7 +27,7 @@ if (existsSync(dist)) {
     const m = postMeta(c.req.param("id"));
     c.header("cache-control", "no-cache");
     if (!m) return c.html(html);
-    const t = esc(m.title);
+    const t = esc(m.title || `${m.nick} 的一手牌`);
     return c.html(html.replace(/<title>.*?<\/title>/, () => `<title>${t} | Poker+</title><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(m.nick)} 分享了一手牌，点开看完整过程，说说你会怎么打"><meta property="og:type" content="article">`));
   });
   app.use("*", serveStatic({ root }));

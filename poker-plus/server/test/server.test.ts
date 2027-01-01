@@ -65,6 +65,8 @@ test("发布幂等、去除私人字段、仅链接可见、改文字不丢牌�
 });
 test("讨论帖、类型筛选、搜标签、关键词拦截", async () => {
   const app = setup(), a = client(app); await reg(a, "a@x.co");
+  assert.equal((await a("POST", "/api/posts", { ...P, id: "post-bare", title: "" })).post.title, "", "牌谱可以没有标题"); assert.equal((await a("POST", "/api/posts", { ...P, id: "post-bare", title: "短" })).s, 400); await a("DELETE", "/api/posts/post-bare");
+  assert.equal((await a("POST", "/api/posts", { id: "talk-0002", title: "", body: "讨论没有标题不让发，要提示" })).s, 400);
   assert.equal((await a("POST", "/api/posts", { id: "talk-0001", title: "短码怎么打", body: "嗯" })).s, 400);
   assert.equal((await a("POST", "/api/posts", { id: "talk-0001", title: "周末组局缺人", body: "想来的加我微信，稳赢不亏" })).s, 400);
   assert.equal((await a("POST", "/api/posts", { id: "talk-0001", title: "短码怎么打", body: "二十个大盲以下大家怎么调整？", ask: 3 })).post.type, "discussion"); await a("POST", "/api/posts", P);

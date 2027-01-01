@@ -4,8 +4,11 @@ import { RANKS, rankLabel, isCard, type Card } from "../../shared/cards.ts";
 import { STREETS, fmt, heroIndex, label, round2, settle, stateAt, type Hand, type State } from "../../shared/hand.ts";
 import { back } from "../lib/router.ts";
 import { SUIT_PATH } from "./suits.ts";
+import { chipSrc } from "./art.ts";
 
 export const money = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+/** 标题在逗号处断行，不从词中间断 */
+export const Phrases = ({ t }: { t: string }) => <>{t.split(/(?<=[，。；！？、])/).map((x, i) => <span key={i} className={x.length < 15 ? "ph-s" : undefined}>{x}</span>)}</>;
 export const tone = (n: number | null | undefined) => (!n ? "" : n > 0 ? "up" : "down");
 export const when = (t: number) => {
   const d = Date.now() - t;
@@ -41,31 +44,50 @@ export function Toasts() {
   return <div className="toasts" aria-live="polite">{t && <div className="toast" key={t.id}><span>{t.text}</span>{t.act && <button onClick={() => { t.act!.run(); setT(null); }}>{t.act.label}</button>}</div>}</div>;
 }
 
+const seatAt = (i: number, hero: number, n: number) => { const a = Math.PI / 2 + (((i - hero + n) % n) * 2 * Math.PI) / n, sq = (v: number) => Math.sign(v) * Math.abs(v) ** 0.78; return { x: 50 + 40 * sq(Math.cos(a)), y: 50 + 41 * sq(Math.sin(a)) }; };
+const POT = { x: 50, y: 30 };
+/** 第 i 步时桌上的筹码。最后一步 open 时把底池推给赢家 */
+export function chipsAt(h: Hand, i: number, open: boolean): Chips[] {
+  const s = stateAt(h, i), n = h.players.length, hero = Math.max(0, heroIndex(h)), over = i >= h.events.length;
+  const spot = (k: number) => { const p = seatAt(k, hero, n), f = k === hero ? 0.6 : 0.4, x = p.x + (50 - p.x) * f, y = p.y + (45 - p.y) * f; return { p, x, y: k !== hero && y > 35 && y < 57 ? (p.y < 47 ? 34 : 59) : y }; };
+  const sweep = (ps: State["ps"], tag: string): Chips[] => ps.flatMap((p, k) => { if (p.bet <= 0) return []; const q = spot(k); return [{ key: `s${tag}-${k}`, x: POT.x, y: POT.y, fx: q.x, fy: q.y, amt: p.bet, kind: "sweep" as const }]; });
+  if (over && open) {
+    const r = settle(h), to = new Map<number, number>(); r.pots.forEach((p) => p.winners?.forEach((w) => to.set(w, round2((to.get(w) ?? 0) + p.amount / p.winners!.length))));
+    return [...sweep(s.ps, "end"), ...(r.done ? [...to] : []).map(([k, amt]) => { const q = spot(k); return { key: `w${k}`, x: q.x, y: q.y, fx: POT.x, fy: POT.y, amt, kind: "win" as const, who: k }; })];
+  }
+  const prev = i > 0 && h.events[i - 1].t === "board" ? sweep(stateAt(h, i - 1).ps, String(i)) : [];
+  return [...prev, ...s.ps.flatMap((p, k): Chips[] => { if (p.bet <= 0) return []; const q = spot(k); return [{ key: `${s.street}-${k}-${p.bet}`, x: q.x, y: q.y, fx: q.p.x, fy: q.p.y, amt: p.bet, kind: "in" }]; })];
+}
+
+/** 筹码。bets：每人面前的注；sweep：上一条街收进底池；win：底池推给赢家 */
+export type Chips = { key: string; x: number; y: number; fx: number; fy: number; amt: number; kind: "in" | "sweep" | "win"; who?: number };
 /** 牌桌。自己永远坐最下面，行动顺时针走。
  *  点牌 = 录这个人的手牌（任何人、任何时候）；点名牌 = 跳到他行动。左滑弃牌、右滑跟注。 */
-export function Table({ h, s, onSeat, onCards, onBoard, onSwipe, showAll, swipeText, center, seatLabel }: { h: Hand; s: State; onSeat?: (i: number) => void; onCards?: (i: number) => void; onBoard?: (i: number) => void; onSwipe?: (d: "l" | "r") => void; showAll?: boolean; swipeText?: [string, string]; center?: ReactNode; seatLabel?: (i: number) => string }) {
+export function Table({ h, s, onSeat, onCards, onBoard, onSwipe, showAll, swipeText, center, seatLabel, chips }: { h: Hand; s: State; onSeat?: (i: number) => void; onCards?: (i: number) => void; onBoard?: (i: number) => void; onSwipe?: (d: "l" | "r") => void; showAll?: boolean; swipeText?: [string, string]; center?: ReactNode; seatLabel?: (i: number) => string; chips?: Chips[] }) {
   const n = h.players.length, hero = Math.max(0, heroIndex(h)), btn = h.players.findIndex((p) => p.pos === "BTN");
   const [dx, setDx] = useState(0), from = useRef<{ x: number; y: number } | null>(null);
   const end = () => { if (from.current && Math.abs(dx) > 70) onSwipe?.(dx < 0 ? "l" : "r"); from.current = null; setDx(0); };
   const sw = onSwipe && { onPointerDown: (e: PE) => { from.current = { x: e.clientX, y: e.clientY }; }, onPointerMove: (e: PE) => { if (from.current && (Math.abs(dx) > 12 || Math.abs(e.clientX - from.current.x) > 12)) setDx(e.clientX - from.current.x); }, onPointerUp: end, onPointerCancel: () => { from.current = null; setDx(0); }, onPointerLeave: () => { from.current = null; setDx(0); } };
+  const winners = chips?.filter((c) => c.kind === "win") ?? [];
   return <div className={`ptable n${n}`} {...sw}>
     <div className="rail"><div className="felt" /></div>
     {center ? <div className="mid">{center}</div> : <div className="mid">
-      <div className="pot">底池 <b>{fmt(s.pot)}</b></div>
-      <div className="board">{[0, 1, 2, 3, 4].map((i) => { const c = i < s.board.length ? <Pc c={s.board[i]} size="m" /> : <span className="pc m hole" />; return onBoard && i < s.board.length ? <button key={i} onClick={() => onBoard(i)} aria-label={`录入第 ${i + 1} 张公共牌`}>{c}</button> : <span key={i}>{c}</span>; })}</div>
+      <div className="pot">{winners.length ? `${winners.map((c) => (c.who === hero ? "我" : label(h.players[c.who!]))).join("、")}${winners.length > 1 ? " 平分" : " 赢下"}` : "底池"} <b>{fmt(s.pot)}</b></div>
+      <div className="board">{[0, 1, 2, 3, 4].map((i) => { const c = i < s.board.length ? <Pc c={s.board[i]} size="m" /> : <span className="pc m hole"><Suit s="s" /></span>; return onBoard && i < s.board.length ? <button key={i} onClick={() => onBoard(i)} aria-label={`录入第 ${i + 1} 张公共牌`}>{c}</button> : <span key={i}>{c}</span>; })}</div>
     </div>}
     {h.players.map((p, i) => {
-      const a = Math.PI / 2 + (((i - hero + n) % n) * 2 * Math.PI) / n, sq = (v: number) => Math.sign(v) * Math.abs(v) ** 0.78;
+      const at = seatAt(i, hero, n);
       const st = s.ps[i], me = i === hero, known = p.cards.some(isCard), left = p.stack === null ? null : p.stack - st.invested;
       const show = (me || showAll || !!onCards) && known ? p.cards : [null, null];
       const cards = <Pcs cs={show} size={me ? "l" : n > 7 ? "xs" : "s"} />;
-      return <div key={p.id} className={`seat ${st.folded ? "folded" : ""} ${known ? "known" : ""} ${s.toAct === i ? "act" : ""} ${me ? "hero" : ""}`} style={{ left: `${50 + 40 * sq(Math.cos(a))}%`, top: `${50 + 41 * sq(Math.sin(a))}%` }}>
+      return <div key={p.id} className={`seat ${st.folded ? "folded" : ""} ${known ? "known" : ""} ${s.toAct === i ? "act" : ""} ${me ? "hero" : ""}`} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
         {(!st.folded || known) && (onCards ? <button className="seat-c" onClick={() => onCards(i)} aria-label={`录入${me ? "我" : label(p)}的手牌`}>{cards}</button> : <span className="seat-c">{cards}</span>)}
         <button className="seat-b" disabled={!onSeat} onClick={() => onSeat?.(i)} aria-label={seatLabel ? seatLabel(i) : s.toAct === i ? `轮到${label(p)}` : `跳到${me ? `我 ${p.pos}` : label(p)}${left !== null ? ` ${fmt(left)}` : ""}`}><span className="seat-n">{me && !seatLabel ? `我 ${p.pos}` : label(p)}</span>{left !== null && <span className="seat-s">{fmt(left)}</span>}</button>
-        {st.last ? <span className={`tag k-${st.lastK}`}>{st.last}</span> : st.bet > 0 ? <span className="tag">{fmt(st.bet)}</span> : null}
+        {st.last ? <span className={`tag k-${st.lastK}`}>{chips ? st.last.split(" ")[0].replace("加注到", "加注") : st.last}</span> : st.bet > 0 && !chips ? <span className="tag">{fmt(st.bet)}</span> : null}
         {i === btn && <span className="dealer" aria-label="按钮位">D</span>}
       </div>;
     })}
+    {chips?.map((c) => <span key={c.key} className={`bet ${c.kind}`} style={{ "--x": `${c.x}%`, "--y": `${c.y}%`, "--fx": `${c.fx}%`, "--fy": `${c.fy}%` } as any}><img src={chipSrc(c.amt / (h.bb || 1))} alt="" />{c.kind !== "sweep" && <b>{fmt(c.amt)}</b>}</span>)}
     {Math.abs(dx) > 12 && <div className={`swipe ${dx < 0 ? "l" : "r"} ${Math.abs(dx) > 70 ? "on" : ""}`} aria-hidden style={{ transform: `translate(calc(-50% + ${dx * 0.6}px),-50%) rotate(${dx / 14}deg)` }}>{dx < 0 ? swipeText?.[0] : swipeText?.[1]}</div>}
   </div>;
 }

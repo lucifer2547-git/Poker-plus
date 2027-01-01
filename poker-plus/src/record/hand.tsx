@@ -7,7 +7,7 @@ import { autoTitle, bestAsk, choices, decisions, streetCuts } from "../lib/descr
 import { shareImage } from "../lib/image.ts";
 import { back, nav } from "../lib/router.ts";
 import { folderOf, handsOf, ls, remove, restore, save, uid, useStore } from "../lib/store.ts";
-import { Bar, Pcs, ResultText, Sheet, Story, Table, money, toast, tone, when } from "./ui.tsx";
+import { Bar, chipsAt, Pcs, ResultText, Sheet, Story, Table, money, toast, tone, when } from "./ui.tsx";
 import { getSetup, HandRow, okToDrop } from "./record.tsx";
 
 /** 牌面：我的牌最大，公共牌其次，其余都退到后面 */
@@ -22,11 +22,11 @@ export function Stage({ h, upto, showVs = true, net, children }: { h: Hand; upto
 /** 回放：同一张牌桌，按步走。拖动条可以停在任何一步 */
 function Replay({ h, upto = h.events.length, onClose }: { h: Hand; upto?: number; onClose: () => void }) {
   const [i, setI] = useState(0), [on, setOn] = useState(true), s = stateAt(h, i), n = h.events.length, open = upto >= n, done = i >= upto;
-  useEffect(() => { if (!on || done) return; const t = setTimeout(() => setI(i + 1), h.events[i]?.t === "board" ? 1100 : 800); return () => clearTimeout(t); }, [i, on, done]);
+  useEffect(() => { if (!on || done) return; const t = setTimeout(() => setI(i + 1), h.events[i]?.t === "board" ? 1000 : h.events[i - 1]?.t === "board" ? 1300 : 900); return () => clearTimeout(t); }, [i, on, done]);
   const ref = useRef<HTMLDivElement>(null); useEffect(() => { ref.current?.focus(); document.body.style.overflow = "hidden"; const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => { document.body.style.overflow = ""; removeEventListener("keydown", k); }; }, []);
   const shown = open ? h : { ...h, players: h.players.map((p, k) => (k === heroIndex(h) ? p : { ...p, cards: [null, null] })) };
   return <div className="replay rec" role="dialog" aria-modal aria-label="回放" tabIndex={-1} ref={ref} style={{ outline: "none" }}><header className="bar"><button className="ib" aria-label="关闭回放" onClick={onClose}><X /></button><h1 style={{ textAlign: "center", paddingRight: 48 }}>{STREETS[s.street]}</h1></header>
-    <Table h={shown} s={done ? { ...s, toAct: null } : s} showAll={open} />
+    <Table h={shown} s={done ? { ...s, toAct: null } : s} showAll={open} chips={chipsAt(h, i, open)} />
     <div className="replay-c"><button className="ib" aria-label="上一步" disabled={!i} onClick={() => { setOn(false); setI(i - 1); }}><ChevronLeft /></button><button className="ib pl" aria-label={on && !done ? "暂停" : "播放"} onClick={() => { if (done) { setI(0); setOn(true); } else setOn(!on); }}>{on && !done ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</button><button className="ib" aria-label="下一步" disabled={done} onClick={() => { setOn(false); setI(i + 1); }}><ChevronRight /></button>
       <input type="range" aria-label="进度" min={0} max={upto} value={i} onChange={(e) => { setOn(false); setI(+e.target.value); }} /></div></div>;
 }
@@ -90,8 +90,8 @@ function ShareSheet({ recId, h, onClose }: { recId: string; h: Hand; onClose: ()
   const s = useStore(), sts = streetCuts(h), best = decisions(h).find((x) => x.i === bestAsk(h)), key = `pp_share_${recId}`, prev = ls.get<{ id: string; owner: string } | null>(key, null);
   const [to, setTo] = useState<number | null>(() => best?.street ?? null), [stop, setStop] = useState(true), [title, setTitle] = useState<string | null>(null), [body, setBody] = useState(""), [names, setNames] = useState(false), [img, setImg] = useState(""), [post, setPost] = useState<string | null>(prev && prev.owner === s.user?.id ? prev.id : null), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const at = sts.find((x) => x.k === to), ask = at && stop ? at.ask : null, cut = at ? ask ?? at.end : null;
-  const t = title ?? autoTitle(h, ask, cut), url = post && !DEMO ? `${location.origin}/p/${post}` : undefined, sh = forShare(h, { names });
-  useEffect(() => { let live = true; const k = setTimeout(() => shareImage(sh, { title: t, ask, cut, url, nick: s.user?.nick }).then((c) => live && setImg(c.toDataURL("image/png"))).catch(() => live && setErr("图片生成失败，可以改用链接分享")), 120); return () => { live = false; clearTimeout(k); }; }, [t, ask, cut, url, names]);
+  const auto = autoTitle(h, ask, cut), t = title ?? auto, url = post && !DEMO ? `${location.origin}/p/${post}` : undefined, sh = forShare(h, { names });
+  useEffect(() => { let live = true; const k = setTimeout(() => shareImage(sh, { title: t, ask, cut, url, nick: s.user?.nick }).then((c) => live && setImg(c.toDataURL("image/png"))).catch(() => live && setErr("图片生成失败，可以改用链接分享")), 120); return () => { live = false; clearTimeout(k); }; }, [t, ask, cut, url, names]); const box = useRef<HTMLTextAreaElement>(null); useEffect(() => { const e = box.current; if (e) { e.style.height = "auto"; e.style.height = `${e.scrollHeight}px`; } }, [t]);
   const publish = async (listed: boolean): Promise<string | null> => {
     if (!s.user) { onClose(); ls.set("pp_after", `/h/${recId}`); ls.set("pp_share_now", recId); nav("/login"); toast("登录后接着分享，这手牌已经存好了"); return null; }
     setBusy(true); setErr(""); const id = post ?? uid();
@@ -100,10 +100,10 @@ function ShareSheet({ recId, h, onClose }: { recId: string; h: Hand; onClose: ()
   };
   const link = async () => { const id = post ?? (await publish(false)); if (!id) return; const x = `${location.origin}/p/${id}`; try { await navigator.clipboard.writeText(x); toast("链接已复制"); } catch { prompt("长按复制链接", x); } };
   const file = async () => { if (DEMO) return toast("体验版里请长按或右键图片保存"); const blob = await (await fetch(img)).blob(), f = new File([blob], "poker-plus.png", { type: "image/png" }); if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: t }); return; } catch (e) { if ((e as Error).name === "AbortError") return; } } const a = document.createElement("a"); a.href = img; a.download = "poker-plus.png"; a.click(); };
-  const grow = (e: HTMLTextAreaElement | null) => { if (e) { e.style.height = "auto"; e.style.height = `${e.scrollHeight}px`; } };
   return <Sheet title="分享" onClose={onClose}><div className="share">
-      <textarea className="ttl-in" ref={grow} rows={1} aria-label="标题" value={t} maxLength={60} onChange={(e) => { setTitle(e.target.value.replace(/\n/g, "")); grow(e.target); }} />
-      <div className="share-img">{img ? <img src={img} alt={`分享图：${t}`} width={1080} height={1440} /> : <span className="skel" style={{ width: 230, height: 306 }} role="status" aria-label="正在生成图片" />}</div>
+      <div className="ttl"><textarea className="ttl-in" ref={box} rows={1} aria-label="标题" value={t} placeholder="没有标题" maxLength={60} onChange={(e) => { setTitle(e.target.value.replace(/\n/g, "")); }} />
+        <div className="ttl-a">{title !== null && title !== auto && <button className="link" onClick={() => setTitle(null)}>自动生成</button>}{t && <button className="link" onClick={() => setTitle("")}>不要标题</button>}</div></div>
+      <div className="share-img">{img ? <img src={img} alt={`分享图：${t || "没有标题"}`} width={1080} height={1440} /> : <span className="skel" style={{ width: 230, height: 306 }} role="status" aria-label="正在生成图片" />}</div>
       {sts.length > 0 && <div><div className="cuts" role="group" aria-label="公开到哪条街">{sts.map((x) => <button key={x.k} aria-pressed={to === x.k} onClick={() => setTo(x.k)}>{STREETS[x.k]}</button>)}<button aria-pressed={to === null} onClick={() => setTo(null)}>全部</button></div>
         <p className="cut-h">{!at ? "完整公开，包括结果" : ask !== null ? `停在${STREETS[at.k]}我行动前，让大家投票` : `只公开到${STREETS[at.k]}`}</p></div>}
       <details className="more"><summary>更多<ChevronDown aria-hidden /></summary><div className="form">

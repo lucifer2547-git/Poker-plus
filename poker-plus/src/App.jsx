@@ -78,9 +78,11 @@ function Page({ path }) {
 
 export default function App() {
   const path = usePath();
+  React.useEffect(() => { const f = () => document.documentElement.toggleAttribute('data-scrolled', scrollY > 6); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, [path]);
   return (
     <AuthProvider>
-      <div className="font-sans max-w-md mx-auto relative min-h-screen" style={{ background: 'var(--bg)' }}>
+      <div className="font-sans max-w-md mx-auto relative min-h-screen">
+        <div className="glow" aria-hidden />
         <Page path={path} />
         {isTab(path) && <BottomTabBar />}
         <Toasts />

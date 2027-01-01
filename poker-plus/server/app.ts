@@ -227,10 +227,12 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     const b = await body(c); if (!idOk(b.id)) return fail(c, 400, "帖子编号不对，请重试");
     const had = get("SELECT user_id, hand, ask, cut, revealed, listed FROM posts WHERE id=?", b.id);
     if (had && had.user_id !== me.id) return fail(c, 409, "编号冲突，请重试");
-    const title = text(b.title, 100), bd = text(b.body, 5000); if (title.length < 3) return fail(c, 400, "标题至少 3 个字");
+    const title = text(b.title, 100), bd = text(b.body, 5000);
     // 只改文字时不用重传牌谱
     const keep = had && b.hand === undefined, talk = keep ? !had.hand : !b.hand;
     if (!keep && !talk && !isHand(b.hand)) return fail(c, 400, "牌谱数据不完整，无法发布");
+    // 牌谱可以没有标题，讨论必须有
+    if ((talk || title) && title.length < 3) return fail(c, 400, "标题至少 3 个字");
     if (talk && bd.length < 10) return fail(c, 400, "正文至少 10 个字");
     const ck = checkPost({ title, body: [bd, ...(Array.isArray(b.tags) ? b.tags : [])].join("\n") }); if (!ck.isClean) return fail(c, 400, ck.message ?? "内容里有不能发布的词");
     if (!had && limited(`post:${me.id}`, 30, 3600e3)) return fail(c, 429, "发得太快了，休息一会儿再发");
