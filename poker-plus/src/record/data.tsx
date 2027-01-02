@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as KE, type Po
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLedger } from "../hooks/useLedger";
 import SessionSheet from "../components/ledger/SessionSheet";
-import { ALL, blind, calendar, dayText, groups, iso, parse, perHour, periods, pick, scale, short, sum, trend, value, winRate, type Dim, type Filter, type Group, type Metric, type Session, type Step } from "../lib/ledger.ts";
+import { ALL, WEEK, blind, calendar, dayText, groups, iso, parse, perHour, periods, pick, scale, short, sum, trend, value, winRate, type Dim, type Filter, type Group, type Metric, type Session, type Step } from "../lib/ledger.ts";
 import { nav } from "../lib/router.ts";
 import { ls } from "../lib/store.ts";
 import { Bar, Sheet, money, toast, tone } from "./ui.tsx";
 
-const DIMS: Record<Dim, string> = { loc: "地点", bl: "盲注" }, NONE: Record<Dim, string> = { loc: "没填地点", bl: "没填盲注" };
+const DIMS: Record<Dim, string> = { loc: "地点", bl: "盲注" }, EVERY: Record<Dim, string> = { loc: "全部地点", bl: "全部盲注" }, NONE: Record<Dim, string> = { loc: "没填地点", bl: "没填盲注" };
 const VIEWS = [["time", "时间"], ["loc", "地点"], ["bl", "盲注"]] as const, WAYS = [["trend", "趋势"], ["cal", "日历"], ["week", "按周"], ["month", "按月"], ["year", "按年"], ["wday", "星期"]] as const;
 type View = (typeof VIEWS)[number][0]; type Way = (typeof WAYS)[number][0];
 const METRICS: [Metric, string][] = [["sum", "总输赢"], ["avg", "场均"], ["hour", "每小时"]];
@@ -18,7 +18,7 @@ const Select = <T extends string>({ label, value: v, list, onChange }: { label: 
 
 /** 每一场，资金记录和分析共用 */
 export function SessionRows({ rs, onPick, label, inMonth }: { rs: Session[]; onPick: (r: Session) => void; label: string; inMonth?: boolean }) {
-  const day = (r: Session) => { const d = inMonth && parse(r.date); return d ? `${d.getDate()} 日　周${"日一二三四五六"[d.getDay()]}` : dayText(r.date); };
+  const day = (r: Session) => { const d = inMonth && parse(r.date); return d ? `${d.getDate()} 日　周${WEEK[(d.getDay() + 6) % 7]}` : dayText(r.date); };
   return <ul className="rows lrows" aria-label={label}>{rs.map((r) => <li key={r.id}><button onClick={() => onPick(r)}><span>{day(r)}<small className="one">{[r.location, blind(r), r.duration ? `${r.duration} 小时` : "", r.notes].filter(Boolean).join("　")}</small></span><b className={`net ${tone(r.profit)}`}>{money(r.profit)}</b></button></li>)}</ul>;
 }
 
@@ -62,7 +62,7 @@ function Calendar({ rs, open }: { rs: Session[]; open: Open }) {
   if (!cur) return <p className="empty">没有日期</p>;
   const [y, mo] = cur.split("-").map(Number), cells = calendar(rs, y, mo - 1), days = cells.flatMap((c) => (c?.rs.length ? [c] : [])), mx = Math.max(1, ...days.map((c) => Math.abs(sum(c.rs)))), all = days.flatMap((c) => c.rs), go = (d: number) => setYm(iso(new Date(y, mo - 1 + d, 1)).slice(0, 7));
   return <div className="cal"><div className="cal-h"><button className="ib" aria-label="上个月" disabled={cur <= first} onClick={() => go(-1)}><ChevronLeft /></button><span aria-live="polite">{y} 年 {mo} 月{all.length > 0 && <b className={`net ${tone(sum(all))}`}>{money(sum(all))}</b>}</span><button className="ib" aria-label="下个月" disabled={cur >= last} onClick={() => go(1)}><ChevronRight /></button></div>
-    <div className="cal-g">{[..."一二三四五六日"].map((d) => <small key={d} aria-hidden>{d}</small>)}{cells.map((c, i) => { if (!c) return <span key={`x${i}`} />; if (!c.rs.length) return <span key={c.key} className="cd">{c.day}</span>; const v = sum(c.rs); return <button key={c.key} className={`cd ${v < 0 ? "neg" : "pos"}`} style={{ "--a": `${Math.round(18 + 42 * Math.sqrt(Math.abs(v) / mx))}%` } as any} aria-label={`${mo} 月 ${c.day} 日，${c.rs.length} 场，${money(v)}`} onClick={() => open(dayText(c.key), c.rs)}>{c.day}<b>{short(v)}</b></button>; })}</div></div>;
+    <div className="cal-g">{WEEK.map((d) => <small key={d} aria-hidden>{d}</small>)}{cells.map((c, i) => { if (!c) return <span key={`x${i}`} />; if (!c.rs.length) return <span key={c.key} className="cd">{c.day}</span>; const v = sum(c.rs); return <button key={c.key} className={`cd ${v < 0 ? "neg" : "pos"}`} style={{ "--a": `${Math.round(18 + 42 * Math.sqrt(Math.abs(v) / mx))}%` } as any} aria-label={`${mo} 月 ${c.day} 日，${c.rs.length} 场，${money(v)}`} onClick={() => open(dayText(c.key), c.rs)}>{c.day}<b>{short(v)}</b></button>; })}</div></div>;
 }
 
 type Preset = { k: string; name: string; from: string; to: string };
@@ -83,7 +83,7 @@ export function Data() {
   const bars = view !== "time" || (way !== "trend" && way !== "cal"), metric: Metric = m === "hour" && !timed ? "sum" : m;
   const time = ps.find((p) => p.from === f.from && p.to === f.to), timeName = !f.from && !f.to ? "全部时间" : time?.name ?? `${f.from ? dayText(f.from) : "最早"} 至 ${f.to ? dayText(f.to) : "今天"}`, on = f.from || f.to || f.loc.length || f.bl.length;
   const show = (x: View) => { setView(x); ls.set("pp_an", x); }, go = (x: Way) => { setWay(x); ls.set("pp_an_t", x); }, toggle = (d: Dim, k: string) => setF((o) => ({ ...o, [d]: o[d].includes(k) ? o[d].filter((x) => x !== k) : [...o[d], k] }));
-  const chip = (d: Dim) => (!f[d].length ? `全部${DIMS[d]}` : f[d].length === 1 ? f[d][0] || NONE[d] : `${f[d][0] || NONE[d]}等 ${f[d].length} 个`);
+  const chip = (d: Dim) => (!f[d].length ? EVERY[d] : f[d].length === 1 ? f[d][0] || NONE[d] : `${f[d][0] || NONE[d]}等 ${f[d].length} 个`);
   const one = pop?.t === "one" && records.find((r) => r.id === pop.id);
   return <main className="rec page"><Bar title="输赢分析" right={on ? <button className="link" aria-label="清除筛选" onClick={() => setF(ALL)}>清除</button> : null} />
     {loading ? null : !records.length ? <><p className="empty">先记一场买入和离桌，这里就有图表</p><button className="btn pri" onClick={() => nav("/tools/ledger")}>去记一场</button></> : <>

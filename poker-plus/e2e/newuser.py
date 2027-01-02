@@ -20,7 +20,7 @@ def main():
   with sync_playwright() as pw:
     b=pw.chromium.launch(); er=[]
     def person():
-        cx=b.new_context(viewport=M,has_touch=True,permissions=['clipboard-read','clipboard-write']); p=cx.new_page(); p.on('pageerror',lambda e:er.append(f'{p.url} {str(e)[:200]}')); p.on('dialog',lambda d:d.accept()); p.set_default_timeout(6000); return cx,p
+        cx=b.new_context(locale='zh-CN',viewport=M,has_touch=True,permissions=['clipboard-read','clipboard-write']); p=cx.new_page(); p.on('pageerror',lambda e:er.append(f'{p.url} {str(e)[:200]}')); p.on('dialog',lambda d:d.accept()); p.set_default_timeout(6000); return cx,p
     btn=lambda p,n,e=False:p.get_by_role('button',name=n,exact=e)
     def cards(p,*cs):
         for x in cs: btn(p,S[x[1]]+x[0].replace('T','10'),True).click()

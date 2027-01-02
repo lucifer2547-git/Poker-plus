@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { backup, isPersistent, openDb } from "./db.ts";
 import { createApp } from "./app.ts";
 import { seedSamples } from "./samples.ts";
+import { createTransport } from "nodemailer";
 
 const DATA = process.env.DATA_DIR ?? "./data";
 const PORT = Number(process.env.PORT ?? 8787);
@@ -14,10 +15,16 @@ if (!mounted) console.warn(`⚠️ ${DATA} 没有挂载持久化卷：重新部�
 const db = openDb(DATA);
 // 放不进去（比如昵称被占了）也不能影响服务启动
 try { seedSamples(db, process.env.SAMPLES !== "off"); } catch (e) { console.error("测试帖子没放进去", e); }
+const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+// 发邮件（找回密码、举报提醒）。SMTP_URL 形如 smtps://账号:授权码@smtp.example.com；不设就不开放自助找回
+const smtp = process.env.SMTP_URL ? createTransport(process.env.SMTP_URL) : null, from = process.env.MAIL_FROM;
+if (smtp && !from) console.warn("⚠️ 设了 SMTP_URL 但没设 MAIL_FROM，邮件不会发送");
 const { app, postMeta } = createApp(db, {
+  contact: process.env.CONTACT_EMAIL ?? "",
+  mail: smtp && from ? (to, subject, text) => smtp.sendMail({ from, to, subject, text }) : undefined,
   persistent: () => mounted,
   trustProxy: process.env.TRUST_PROXY === "1",
-  admins: (process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+  admins,
 });
 
 const dist = join(import.meta.dirname, "../dist");

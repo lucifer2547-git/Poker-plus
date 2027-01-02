@@ -36,5 +36,5 @@ export function back(fallback = "/") {
 let editing: any = null; export const editingPost = () => editing;
 export function go({ screen, params }: { screen: string; params?: any }) {
   if (screen === "editPost") { editing = params.post; return nav(`/edit/${params.post.id}`); }
-  nav(({ feed: "/feed", post: `/p/${params?.postId}`, create: "/talk", search: "/search", notifications: "/notifications", userProfile: `/u/${params?.userId}`, myPosts: `/u/${params?.userId}`, login: "/login", register: "/register", settings: "/me", myLikes: "/likes", about: "/about", feedback: "/feedback", notificationSettings: "/notify-settings" } as Record<string, string>)[screen] ?? "/");
+  nav(({ feed: "/feed", post: `/p/${params?.postId}`, create: "/talk", search: "/search", notifications: "/notifications", userProfile: `/u/${params?.userId}`, myPosts: `/u/${params?.userId}`, login: "/login", register: "/register", settings: "/me", myLikes: "/likes", about: "/about", blocks: "/blocks", admin: "/admin", privacy: "/privacy", terms: "/terms", reset: "/reset", feedback: "/feedback", notificationSettings: "/notify-settings" } as Record<string, string>)[screen] ?? "/");
 }

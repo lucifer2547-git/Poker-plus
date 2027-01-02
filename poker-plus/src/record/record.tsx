@@ -1,3 +1,4 @@
+import { LANG, LOCALE, raw, tr } from "../lib/i18n.ts";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Check, CloudOff, Delete, RefreshCw, Search, SlidersHorizontal, Star, TrendingUp, Undo2, X } from "lucide-react";
 import { ask, DEMO } from "../lib/api.ts";
@@ -30,7 +31,7 @@ export function SyncChip({ calm }: { calm?: boolean }) {
 
 /** 牌局常打过零点，凌晨 6 点前的牌算前一天 */
 export const dayKey = (t: number) => { const d = new Date(t - 6 * 36e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-export const dayName = (k: string) => { const now = Date.now(); return k === dayKey(now) ? "今天" : k === dayKey(now - 864e5) ? "昨天" : new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short", ...(!k.startsWith(String(new Date().getFullYear())) && { year: "numeric" }) }).format(new Date(k + "T12:00")); };
+export const dayName = (k: string) => { const now = Date.now(); return k === dayKey(now) ? "今天" : k === dayKey(now - 864e5) ? "昨天" : new Intl.DateTimeFormat(LOCALE, { month: LANG === "zh" ? "long" : "short", day: "numeric", weekday: "short", ...(!k.startsWith(String(new Date().getFullYear())) && { year: "numeric" }) }).format(new Date(k + "T12:00")); };
 export const netOf = (rs: Rec[]) => round2(rs.reduce((a, r) => a + (settle(r.data).net[heroIndex(r.data)] ?? 0), 0));
 
 /** 列表里右边的数：自己的输赢。没参与的牌什么都不写 */
@@ -90,7 +91,7 @@ function ModeBar({ onClose }: { onClose?: () => void }) {
 
 type Setup = { n: number; sb: string; bb: string; ante: string; stack: string; hero: number; each: string };
 export const getSetup = (): Setup => ({ n: 6, sb: "1", bb: "2", ante: "", stack: "", hero: 3, each: "", ...ls.get<Partial<Setup>>("pp_setup", {}) });
-const today = () => new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", weekday: "short" }).format(Date.now()) + "牌局";
+const today = () => new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", weekday: "short" }).format(Date.now()) + raw("牌局");
 /** 从某个文件夹里点“记一手”后，18 小时内新记的牌都放进去 */
 export const currentFolder = () => { const f = ls.get<{ name: string; at: number } | null>("pp_folder", null); return f && Date.now() - f.at < 18 * 36e5 ? f.name : ""; };
 /** 同一晚、同名同盲注的牌归到同一场 */
@@ -116,7 +117,7 @@ export function New() {
     {open && <Sheet title="牌局" onClose={() => setOpen(false)}>
       <div className="field"><span>几个人</span><div className="ns" role="group" aria-label="人数">{[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <button key={n} aria-pressed={f.n === n} onClick={() => set({ n, hero: n === 2 ? 0 : n - 3 })}>{n}</button>)}</div></div>
       <div className="two"><Blinds f={f} set={set} /><Num label="每人筹码" value={f.stack} placeholder="不记" onChange={(stack) => set({ stack })} /><Num label="前注" value={f.ante} placeholder="没有" onChange={(ante) => set({ ante })} /></div>{err && <p className="err" role="alert">{err}</p>}
-      <details className="more"><summary>文件夹和牌友<ChevronDown aria-hidden /></summary><label className="field"><span>放进文件夹</span><input value={name} maxLength={40} autoComplete="off" placeholder={currentFolder() || today()} onChange={(e) => setName(e.target.value)} /></label>
+      <details className="more"><summary>文件夹和牌友<ChevronDown aria-hidden /></summary><label className="field"><span>放进文件夹</span><input value={name} maxLength={40} autoComplete="off" placeholder={currentFolder() || (LANG === "en" ? "未归类" : today())} onChange={(e) => setName(e.target.value)} /></label>
         {pos.map((p) => <div className="who" key={p}><span>{p}</span><input aria-label={`${p} 的名字`} placeholder="名字" maxLength={12} autoComplete="off" value={who[p]?.name ?? ""} onChange={(e) => setWho({ ...who, [p]: { stack: who[p]?.stack ?? "", name: e.target.value } })} /><input aria-label={`${p} 的筹码`} placeholder={f.stack || "筹码"} inputMode="decimal" autoComplete="off" value={who[p]?.stack ?? ""} onChange={(e) => setWho({ ...who, [p]: { name: who[p]?.name ?? "", stack: e.target.value.replace(/[^\d.]/g, "") } })} /></div>)}</details>
       <button className="btn pri" disabled={!!err} onClick={() => setOpen(false)}>好</button></Sheet>}</main>;
 }
@@ -155,7 +156,7 @@ export function Flash() {
   useEffect(() => { ls.set("pp_flash", empty && !v.length ? null : { me, b, v, vc, sign, amt, note }); }, [me, b, v, vc, sign, amt, note]);
   useEffect(() => { if (d0) toast("接着上次没存的这手", { label: "清空", run: clear }); }, []);
   const store = async (share: boolean) => {
-    if (busy.current) return; if (empty) return toast("至少记一张牌、一个输赢，或者一句话"); if (sign && !(+amt > 0)) { amtRef.current?.focus(); return toast(`填一下${sign > 0 ? "赢" : "输"}了多少`); } busy.current = true;
+    if (busy.current) return; if (empty) return toast("至少记一张牌、一个输赢，或者一句话"); if (sign && !(+amt > 0)) { amtRef.current?.focus(); return toast(sign > 0 ? "填一下赢了多少" : "填一下输了多少"); } busy.current = true;
     const n = b.reduce((a, c, i) => (c ? i + 1 : a), 0); const ev: Ev[] = []; if (n) ev.push({ t: "board", cards: b.slice(0, 3) }); if (n > 3) ev.push({ t: "board", cards: [b[3]] }); if (n > 4) ev.push({ t: "board", cards: [b[4]] });
     const hand = newHand({ ...sess("", +f.bb || 2), sb: +f.sb || 0, bb: +f.bb || 0, blinds: false, heroId: 0, players: (v.length ? v : [""]).map((p, id) => ({ id, pos: p, name: "", stack: null, cards: id ? vc[p] ?? [null, null] : me })), events: ev, brief: { net: sign === null ? null : round2(sign * +amt || 0) }, note: note.trim(), firstPost: 0 });
     const id = uid(); try { await save("hand", hand, id); } catch { busy.current = false; return toast("没存下来：本机空间不足或浏览器不允许"); }
@@ -163,7 +164,7 @@ export function Flash() {
     nav(`/h/${id}`, true); toast("已保存", { label: "再记一手", run: () => nav("/flash") });
   };
   return <main className={`rec page flash ${at ? "picking" : "has-foot"}`}><ModeBar />
-    <div className="fl"><div className="pcs" role="group" aria-label="我的手牌">{me.map((c, i) => slot("me", i, c, "l", "我的"))}</div><div className="pcs" role="group" aria-label="公共牌">{b.map((c, i) => slot("b", i, c, "m", "公共牌"))}</div></div>
+    <div className="fl"><div className="pcs" role="group" aria-label="我的手牌">{me.map((c, i) => slot("me", i, c, "l", "我的##card"))}</div><div className="pcs" role="group" aria-label="公共牌">{b.map((c, i) => slot("b", i, c, "m", "公共牌"))}</div></div>
     {!at && <><div className="wl" role="group" aria-label="输赢">{([[1, "赢"], [-1, "输"], [0, "平"]] as const).map(([k, t]) => <button key={t} className={k > 0 ? "is-win" : k < 0 ? "is-lose" : "is-even"} aria-pressed={sign === k} onClick={() => { const n = sign === k ? null : k; setSign(n); if (n) setTimeout(() => amtRef.current?.focus(), 30); }}>{t}</button>)}<input ref={amtRef} inputMode="decimal" aria-label="输赢多少" placeholder="金额" autoComplete="off" disabled={!sign} value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, "").slice(0, 9))} /></div>
     <div className="adds"><textarea className="line" rows={2} maxLength={500} aria-label="一句话" value={note} placeholder="一句话" onChange={(e) => setNote(e.target.value)} />
       {pos ? <div>{v.length < 2 && <p className="lab" style={{ marginBottom: 12 }}>{v.length ? "再点对手" : "先点自己"}</p>}<Seats all={RING} v={v} set={setV} />{v.slice(1).map((p) => <div className="vs-row" key={p}><b>{p}</b><div className="pcs">{(vc[p] ?? [null, null]).map((c, i) => slot(p, i, c, "s", p))}</div></div>)}</div> : <button className="link" style={{ marginLeft: -8, alignSelf: "flex-start" }} onClick={() => setPos(true)}>位置和对手</button>}</div></>}
@@ -173,7 +174,7 @@ export function Flash() {
 }
 
 // ---- 文字 / 语音 ----
-const EX = "6人 1/2 筹码200 我BTN AhKh\nCO加注6 我加18 CO跟\n翻牌 Kd7c2h CO过 我下20 CO跟\n转牌 Ts CO过 我下40 CO跟\n河牌 3h CO过 我过\nCO 7d7s";
+const EX = LANG === "en" ? "6max 1/2 stack 200 hero BTN AhKh\nCO raise 6, hero raise 18, CO call\nflop Kd7c2h CO check, hero bet 20, CO call\nturn Ts CO check, hero bet 40, CO call\nriver 3h CO check, hero check\nCO 7d7s" : raw("6人 1/2 筹码200 我BTN AhKh\nCO加注6 我加18 CO跟\n翻牌 Kd7c2h CO过 我下20 CO跟\n转牌 Ts CO过 我下40 CO跟\n河牌 3h CO过 我过\nCO 7d7s");
 export function Text() {
   const f = getSetup(), [t, setT] = useState(() => ls.get("pp_text", "")), busy = useRef(false); const p = useMemo(() => parseShorthand(t, { sb: +f.sb || 1, bb: +f.bb || 2, n: f.n }), [t]); useEffect(() => { ls.set("pp_text", t); }, [t]);
   const h = p.hand, hi = h ? heroIndex(h) : 0, net = h ? myNet(h) : null, lead = h?.players[leadOf(h)], full = () => ({ ...h!, ...sess("", h!.bb), playedAt: Date.now() });
@@ -183,7 +184,7 @@ export function Text() {
     <textarea className="line code" style={{ marginTop: 16 }} rows={7} value={t} spellCheck={false} aria-label="用文字记牌" placeholder={EX} onChange={(e) => setT(e.target.value)} />
     {t ? <button className="link" style={{ alignSelf: "flex-end" }} onClick={() => setT("")}>清空</button> : <>
       <details className="more"><summary>怎么写<ChevronDown aria-hidden /></summary><div className="mute form"><p>花色：s 黑桃，h 红桃，d 方块，c 梅花</p><p>行动：加注6、下20、跟、过、弃、全下</p><p>没提到的人自动弃牌或过牌</p><button className="link" style={{ margin: "-12px 0 0 -8px", alignSelf: "flex-start" }} onClick={() => setT(EX)}>填入示例</button></div></details></>}
-    {t && p.error && <p className="err" role="alert">{p.error}</p>}{p.bad.length > 0 && <p className="mute">没看懂：{p.bad.join("、")}</p>}
+    {t && p.error && <p className="err" role="alert">{tr(p.error)}</p>}{p.bad.length > 0 && <p className="mute">没看懂：{p.bad.join("、")}</p>}
     {h && <section className="sec"><div className="stage" style={{ marginBottom: 32 }}><div className="stage-t">{lead && <Pcs cs={lead.cards} size="l" />}{net !== null && <b className={`net ${tone(net)}`}>{money(net)}</b>}</div><div className="stage-m"><span>{mine(h) ? h.players[hi].pos : lead ? label(lead) : duel(h)}　{h.players.length} 人　{fmt(h.sb)}/{fmt(h.bb)}</span></div></div><Story h={h} /></section>}
     {h && <div className="foot"><div className="two"><button className="btn" onClick={() => store(false)}>保存</button><button className="btn pri" onClick={() => store(true)}>保存并分享</button></div><button className="link c" onClick={table}>到牌桌继续</button></div>}</main>;
 }

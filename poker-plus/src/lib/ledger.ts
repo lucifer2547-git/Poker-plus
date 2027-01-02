@@ -1,9 +1,11 @@
+import { LANG, MON } from "./i18n.ts";
 import { round2 } from "../../shared/hand.ts";
 // 输赢分析的全部计算。只看资金记录，不看牌谱。
 export type Session = { id: string; date?: string; sb: number; bb: number; buyIn: number; cashOut: number; profit: number; duration?: number; location?: string; notes?: string; anteType?: string | null; anteAmount?: number; straddleType?: string | null; straddleAmount?: number; playerCount?: number };
 /** loc、bl 里的空串代表“没填” */
 export type Filter = { from: string; to: string; loc: string[]; bl: string[] };
 export const ALL: Filter = { from: "", to: "", loc: [], bl: [] };
+export const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 export type Metric = "sum" | "avg" | "hour";
 export type Group = { key: string; name: string; rs: Session[] };
 
@@ -55,12 +57,12 @@ const monday = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() 
 /** 按周、月、年、星期几。中间没打的时段也留出空位，时间轴才是真的 */
 export function periods(rs: Session[], step: Step): (Group & { tick: string; sub: string })[] {
   const ok = old(rs).filter((r) => parse(r.date)); if (!ok.length) return [];
-  if (step === "wday") { const m = by(ok, (r) => String((parse(r.date)!.getDay() + 6) % 7)); return [..."一二三四五六日"].map((c, i) => ({ key: String(i), name: `周${c}`, tick: c, sub: "", rs: m.get(String(i)) ?? [] })); }
+  if (step === "wday") { const m = by(ok, (r) => String((parse(r.date)!.getDay() + 6) % 7)); return WEEK.map((c, i) => ({ key: String(i), name: `周${c}`, tick: c, sub: "", rs: m.get(String(i)) ?? [] })); }
   const at = (d: Date) => (step === "week" ? monday(d) : step === "month" ? new Date(d.getFullYear(), d.getMonth(), 1) : new Date(d.getFullYear(), 0, 1));
   const m = by(ok, (r) => iso(at(parse(r.date)!))), end = iso(at(parse(ok[ok.length - 1].date)!)), out: (Group & { tick: string; sub: string })[] = [];
   for (let d = at(parse(ok[0].date)!); iso(d) <= end && out.length < 1200; d = step === "week" ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7) : step === "month" ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : new Date(d.getFullYear() + 1, 0, 1)) {
     const y = d.getFullYear(), mo = d.getMonth() + 1, newY = !out.length || Number(out[out.length - 1].key.slice(0, 4)) !== y;
-    out.push({ key: iso(d), rs: m.get(iso(d)) ?? [], name: step === "year" ? `${y} 年` : step === "month" ? `${y} 年 ${mo} 月` : `${dayText(iso(d))}那周`, tick: step === "year" ? String(y) : step === "month" ? String(mo) : `${mo}/${d.getDate()}`, sub: newY && step !== "year" ? String(y) : "" });
+    out.push({ key: iso(d), rs: m.get(iso(d)) ?? [], name: step === "year" ? `${y} 年` : step === "month" ? `${y} 年 ${mo} 月` : `${dayText(iso(d))}那周`, tick: step === "year" ? String(y) : step === "month" ? (LANG === "en" ? MON[mo - 1] : String(mo)) : `${mo}/${d.getDate()}`, sub: newY && step !== "year" ? String(y) : "" });
   }
   return out;
 }

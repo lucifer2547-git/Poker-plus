@@ -3,6 +3,7 @@
 // 任何网络错误、登录过期都只会让记录保持“待同步”，不会删除或隐藏它。
 import { useSyncExternalStore } from "react";
 import { api, ApiError, DEMO } from "./api.ts";
+import { bootNative, mirror, readMirror, setToken } from "./native.ts";
 import { fromLegacy } from "../../shared/legacy.ts";
 import { isHand, type Hand } from "../../shared/hand.ts";
 
@@ -56,6 +57,7 @@ async function reread() {
 async function commit(rs: Rec[]) {
   await write(rs); // 先落盘，再更新界面
   const m = new Map(state.recs); rs.forEach((r) => m.set(r.id, r)); set({ recs: m });
+  if (rs.length) mirror(() => JSON.stringify([...state.recs.values()]));
 }
 
 // ---- 读 ----
@@ -147,12 +149,14 @@ async function enter(user: User) {
   await adopt(user); // 未登录时记的牌全部归到这个账号
   if (!DEMO) sync();
 }
-export async function signIn(email: string, password: string) { await enter((await api("POST", "/login", { email, password })).user); }
-export async function signUp(email: string, password: string, nick: string) { await enter((await api("POST", "/register", { email, password, nick })).user); }
-export async function signOut() { try { await api("POST", "/logout"); } catch {} ls.set("pp_user", null); set({ user: null, sync: "idle" }); }
+const welcome = async (r: { user: User; token?: string }) => { if (r.token) await setToken(r.token); await enter(r.user); };
+export async function signIn(email: string, password: string) { await welcome(await api("POST", "/login", { email, password })); }
+export async function signUp(email: string, password: string, nick: string) { await welcome(await api("POST", "/register", { email, password, nick })); }
+export async function resetPw(email: string, code: string, password: string) { await welcome(await api("POST", "/reset/confirm", { email, code, password })); }
+export async function signOut() { try { await api("POST", "/logout"); } catch {} await setToken(""); ls.set("pp_user", null); set({ user: null, sync: "idle" }); }
 export function setUser(user: User) { ls.set("pp_user", user); set({ user }); }
 export async function forgetAccount() {
-  const id = state.user!.id; ls.set("pp_user", null); ls.set(`pp_cursor_${id}`, null);
+  const id = state.user!.id; await setToken(""); ls.set("pp_user", null); ls.set(`pp_cursor_${id}`, null);
   // 注销后牌谱留在本机，变回未登录状态的本地记录
   const rs = [...state.recs.values()].filter((r) => r.owner === id).map((r) => ({ ...r, owner: null, dirty: true }));
   set({ user: null, sync: "idle" }); await commit(rs);
@@ -197,8 +201,10 @@ async function importOld() {
 
 export let importedOld = 0;
 export async function boot() {
+  await bootNative().catch((e) => console.error(e));
   try { const rs = await readAll(); state.recs = new Map(rs.map((r) => [r.id, r])); }
   catch { state.persistent = false; }
+  if (!state.recs.size) { const rs = (await readMirror()).filter((r) => r && typeof r.id === "string"); if (rs.length) { state.recs = new Map(rs.map((r) => [r.id, r])); await write(rs).catch(() => {}); } } // 只有 App 有第二份
   try { importedOld = await importOld(); } catch {}
   set({ ready: true });
   if (DEMO) return;

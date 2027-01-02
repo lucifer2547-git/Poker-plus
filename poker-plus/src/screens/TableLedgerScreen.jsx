@@ -1,3 +1,5 @@
+import { LANG } from '../lib/i18n.ts';
+import { copyText } from '../lib/native.ts';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import { calcPlayer, calcSummary, calcTransfers } from '../utils/settlement';
@@ -7,7 +9,7 @@ import { Bar, Num, Sheet, toast, tone } from '../record/ui.tsx';
 
 const KEY = 'pp_table', MAX = 10;
 const blank = (i) => ({ id: i, name: `玩家${i + 1}`, handsBought: '', cashoutChips: '' });
-const fresh = () => ({ settings: { playerCount: 6, chipsPerHand: 100, moneyPerHand: 100, currency: 'rmb' }, players: Array.from({ length: MAX }, (_, i) => blank(i)) });
+const fresh = () => ({ settings: { playerCount: 6, chipsPerHand: 100, moneyPerHand: 100, currency: LANG === 'en' ? 'usd' : 'rmb' }, players: Array.from({ length: MAX }, (_, i) => blank(i)) });
 const isFilled = (p) => Number(p.handsBought) > 0 && p.cashoutChips !== '';
 const digits = (v) => v.replace(/\D/g, '').slice(0, 8);
 
@@ -37,12 +39,12 @@ export default function TableLedgerScreen({ onBack }) {
   const sum = useMemo(() => calcSummary(calc), [calc]), left = ps.filter((p) => !isFilled(p)).length, ok = !left && sum.isBalanced, pays = useMemo(() => (ok ? calcTransfers(calc) : []), [calc, ok]);
   const copy = async () => {
     const text = ['牌桌结算', ...calc.map((p) => `${p.name} ${cash(p.profit, true)}`), '', ...(pays.length ? pays.map((x) => `${x.from} 给 ${x.to} ${cash(x.amount)}`) : ['所有人持平，不用转账'])].join('\n');
-    try { await navigator.clipboard.writeText(text); toast('已复制，可以发到群里'); } catch { toast('复制失败，请截图发到群里'); }
+    toast(await copyText(text) ? '已复制，可以发到群里' : '复制失败，请截图发到群里');
   };
   return (
     <main className="rec page has-foot">
       <Bar title="牌桌记账" onBack={onBack} right={ps.some((p) => p.handsBought || p.cashoutChips) && <button className="link" onClick={clear}>清空</button>} />
-      <button className="sumline" style={{ justifyContent: 'flex-start' }} onClick={() => setOpen(true)}>{s.playerCount} 人<span>一手 {s.chipsPerHand || 0} 码 = {sym}{s.moneyPerHand || 0}</span><SlidersHorizontal aria-label="改设置" /></button>
+      <button className="sumline" style={{ justifyContent: 'flex-start' }} onClick={() => setOpen(true)}>{s.playerCount} 人##table<span>一手 {s.chipsPerHand || 0} 码 = {sym}{s.moneyPerHand || 0}</span><SlidersHorizontal aria-label="改设置" /></button>
       <div className="tp-h" aria-hidden><span /><span>买了几手</span><span>剩余筹码</span></div>
       <ul className="tps">{ps.map((p, i) => <Player key={p.id} p={p} i={i} profit={calc[i].profit} cash={cash} onChange={(x) => edit(i, x)} />)}</ul>
       {ok && <section className="pays sec" aria-live="polite"><h2>{pays.length ? '谁给谁' : '所有人持平，不用转账'}</h2>{pays.map((x, i) => <p key={i}>{x.from}<ArrowRight aria-label="给" />{x.to}<b>{cash(x.amount)}</b></p>)}</section>}

@@ -39,16 +39,17 @@ const POS: [RegExp, string][] = [
   [/^utg\s*\+\s*([123])/i, "UTG+"], [/^(utg|枪口)/i, "UTG"], [/^(lj|mp)(?![a-z])/i, "LJ"], [/^(hj|劫位)(?![a-z])/i, "HJ"], [/^(co|关煞|关位)(?![a-z])/i, "CO"],
   [/^(btn|bu|button|按钮位?|庄位?|庄家)(?![a-z])/i, "BTN"], [/^(sb|小盲位?)(?![a-z])/i, "SB"], [/^(bb|大盲位?)(?![a-z])/i, "BB"],
 ];
-const AMT = "\\s*(?:到|了|至|:)?\\s*(\\d+(?:\\.\\d+)?)(bb(?!\\s*(?:[跟弃过加下全推打再]|[cfxrb](?:\\d|\\b)))|\\s*个?大盲(?!位|\\s*[跟弃过加下全推])|k(?![a-z]))?";
+const AMT = "\\s*(?:到|了|至|to|for|:)?\\s*(\\d+(?:\\.\\d+)?)(bb(?!\\s*(?:[跟弃过加下全推打再]|[cfxrb](?:\\d|\\b)))|\\s*个?大盲(?!位|\\s*[跟弃过加下全推])|k(?![a-z]))?";
 const RULES: [RegExp, (m: RegExpMatchArray) => Omit<Tok, "raw"> | null][] = [
   [/^[\s,.;，。；、:：|/\\>\-→]+/, () => null],
-  [/^(\d+)\s*(人桌|人局|人|max|handed)/i, (m) => ({ k: "n", v: +m[1] })],
+  [/^(\d+)[\s-]*(人桌|人局|人|max|handed|players)/i, (m) => ({ k: "n", v: +m[1] })],
   [/^(?:盲注?\s*)?(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/, (m) => ({ k: "blind", v: [+m[1], +m[2]] })],
   [/^(?:筹码|后手|有效(?:筹码)?|码深)\s*(\d+(?:\.\d+)?)\s*(bb|个?大盲)?/i, (m) => ({ k: "stack", v: +m[1], bb: !!m[2] })],
-  [/^(\d+(?:\.\d+)?)\s*(bb|个?大盲)?\s*(?:后手|码深|筹码)/i, (m) => ({ k: "stack", v: +m[1], bb: !!m[2] })],
+  [/^(?:stacks?|eff(?:ective)?(?:\s*stacks?)?)\s*(\d+(?:\.\d+)?)\s*(bb)?/i, (m) => ({ k: "stack", v: +m[1], bb: !!m[2] })],
+  [/^(\d+(?:\.\d+)?)\s*(bb|个?大盲)?\s*(?:后手|码深|筹码|deep|effective|eff)/i, (m) => ({ k: "stack", v: +m[1], bb: !!m[2] })],
   [/^(翻牌?前|preflop|pre)(?![a-z])/i, () => ({ k: "street", v: 0 })], [/^(翻牌|flop)/i, () => ({ k: "street", v: 1 })], [/^(转牌|turn)/i, () => ({ k: "street", v: 2 })], [/^(河牌|river)/i, () => ({ k: "street", v: 3 })],
   [/^(?:(?:[2-9TJQKA][shdc])\s*)+(?![a-z0-9])/i, (m) => ({ k: "cards", v: [...m[0].matchAll(/([2-9TJQKA])([shdc])/gi)].map((x) => x[1].toUpperCase() + x[2].toLowerCase()) })],
-  [/^(其他人?|其余|剩下的?|大家|都)\s*(?:都|全部?)?\s*(弃牌?|fold|f|过牌?|check)?(?![a-z])/i, () => ({ k: "rest" })],
+  [/^(其他人?|其余|剩下的?|大家|都|everyone(?:\s+else)?|others|the\s+rest|rest)\s*(?:都|全部?)?\s*(弃牌?|folds?|f|过牌?|checks?)?(?![a-z])/i, () => ({ k: "rest" })],
   [/^(我|hero)\s*(?:是|在|坐)?/i, () => ({ k: "me" })],
   [new RegExp(`^(?:all\\s*-?\\s*in|ai|shove|jam|全下|全押|梭哈|推了?)(?:${AMT})?`, "i"), (m) => ({ k: "act", v: "allin", to: m[1] ? +m[1] : undefined, bb: /b|盲/i.test(m[2] ?? "") })],
   [new RegExp(`^(?:[345]-?bet|再加注?|反加|raises?|加注?|r|bets?|下注?|打|b)${AMT}`, "i"), (m) => ({ k: "act", v: "raise", to: +m[1] * (/k/i.test(m[2] ?? "") ? 1000 : 1), bb: /b|盲/i.test(m[2] ?? "") })],

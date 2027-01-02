@@ -42,6 +42,11 @@ export function openDb(dir: string) {
     CREATE TABLE IF NOT EXISTS reports(
       type TEXT NOT NULL, target TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       reason TEXT NOT NULL, detail TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(type, target, user_id));
+    CREATE TABLE IF NOT EXISTS blocks(
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, target TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL, PRIMARY KEY(user_id, target));
+    CREATE TABLE IF NOT EXISTS bans(email TEXT PRIMARY KEY COLLATE NOCASE, created INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS resets(
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, hash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY, user_id TEXT, content TEXT NOT NULL, created INTEGER NOT NULL);
   `);
   return db;

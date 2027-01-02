@@ -2,18 +2,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, X } from "lucide-react";
 import { RANKS, rankLabel, isCard, type Card } from "../../shared/cards.ts";
 import { STREETS, fmt, heroIndex, label, round2, settle, stateAt, type Hand } from "../../shared/hand.ts";
+import { LANG, LOCALE } from "../lib/i18n.ts";
 import { back } from "../lib/router.ts";
 import { SUIT_PATH } from "./suits.ts";
 import "./art.ts";
 
 export const money = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
 /** 标题在逗号处断行，不从词中间断 */
-export const Phrases = ({ t }: { t: string }) => <>{t.split(/(?<=[，。；！？、])/).map((x, i) => <span key={i} className={x.length < 15 ? "ph-s" : undefined}>{x}</span>)}</>;
+export const Phrases = ({ t }: { t: string }) => <>{t.split(/(?<=[，。；！？、]|[,.?!] )/).map((x, i) => <span key={i} className={x.length < 15 ? "ph-s" : undefined}>{x}</span>)}</>;
 export const tone = (n: number | null | undefined) => (!n ? "" : n > 0 ? "up" : "down");
 export const when = (t: number) => {
   const d = Date.now() - t;
   if (d < 60e3) return "刚刚"; if (d < 3600e3) return `${Math.floor(d / 60e3)} 分钟前`; if (d < 86400e3) return `${Math.floor(d / 3600e3)} 小时前`;
-  return new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", ...(d > 300 * 864e5 && { year: "numeric" }) }).format(t);
+  return new Intl.DateTimeFormat(LOCALE, { month: "numeric", day: "numeric", ...(d > 300 * 864e5 && { year: "numeric" }) }).format(t);
 };
 const SN: Record<string, string> = { s: "黑桃", h: "红桃", d: "方块", c: "梅花" };
 export const Suit = ({ s }: { s: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={SUIT_PATH[s]} /></svg>;
@@ -55,13 +56,16 @@ export function Picker({ need, used, onDone, onSkip, title, skipText, partial, p
   </div>;
 }
 
+/** 行动经过里的说法。英文牌谱习惯用第三人称：raises to 18、bets 20 */
+const SAY: [RegExp, string][] = [[/^Raise /, "raises to "], [/^Bet /, "bets "], [/^Call /, "calls "], [/^All-in /, "jams "], [/^Check$/, "checks"], [/^Fold$/, "folds"]];
+const said = (t: string, k?: string) => { if (LANG === "en" && k === "call" && t.startsWith("All-in ")) return t.replace("All-in", "calls all-in for"); if (LANG === "en") for (const [r, x] of SAY) if (r.test(t)) return t.replace(r, x); return t; };
 export type Line = { street: number; board: (Card | null)[]; pot: number; acts: { i: number; who: string; hero: boolean; text: string; k: string }[] };
 export function lines(h: Hand, upto = h.events.length): Line[] {
   const out: Line[] = [{ street: 0, board: [], pot: stateAt(h, 0).pot, acts: [] }];
   h.events.slice(0, upto).forEach((e, i) => {
     const s = stateAt(h, i + 1);
     if (e.t === "board") out.push({ street: s.street, board: e.cards, pot: s.pot, acts: [] });
-    else { const p = h.players.findIndex((x) => x.id === e.p); if (p >= 0) out[out.length - 1].acts.push({ i: i + 1, who: p === heroIndex(h) ? "我" : label(h.players[p]), hero: p === heroIndex(h), text: s.ps[p].last, k: s.ps[p].lastK ?? "" }); }
+    else { const p = h.players.findIndex((x) => x.id === e.p); if (p >= 0) out[out.length - 1].acts.push({ i: i + 1, who: p === heroIndex(h) ? "我" : label(h.players[p]), hero: p === heroIndex(h), text: said(s.ps[p].last, e.k), k: s.ps[p].lastK ?? "" }); }
   });
   if (h.startStreet === 1) {
     // 没有逐步记翻前，就写清每个人留了多少在底池
@@ -73,7 +77,7 @@ export function lines(h: Hand, upto = h.events.length): Line[] {
 /** 行动经过。一条街一行：自己亮，别人暗。翻前没投过钱就弃牌的人不写。 */
 export function Story({ h, upto, end }: { h: Hand; upto?: number; end?: ReactNode }) {
   return <div className="story">{lines(h, upto).map((l, k) => {
-    const acts = l.acts.filter((a, j) => a.hero || a.k !== "fold" || l.street > 0 || l.acts.slice(0, j).some((x) => x.who === a.who && x.k !== "check")).map((a) => { const [verb, amt] = a.text.split(" "); return { ...a, verb: verb.replace("加注到", "加注"), amt }; });
+    const acts = l.acts.filter((a, j) => a.hero || a.k !== "fold" || l.street > 0 || l.acts.slice(0, j).some((x) => x.who === a.who && x.k !== "check")).map((a) => { const [, verb, amt] = a.text.match(/^(.*?)(?: ([\d.,]+))?$/)!; return { ...a, verb: verb.replace("加注到", "加注"), amt }; });
     return <section className="st" key={k}><h2>{STREETS[l.street]}</h2>{l.board.length > 0 && <div className="st-b"><Pcs cs={l.board} size="xs" /></div>}{l.street > 0 && <span className="st-p" aria-label={`底池 ${fmt(l.pot)}`}>{fmt(l.pot)}</span>}
       <p className={`st-a ${l.board.length ? "" : "only"}`}>{acts.length ? acts.map((a) => <span key={a.i} className={`${a.hero ? "me" : ""} k-${a.k}`}><i>{a.who}</i>{a.verb}{a.amt && <b>{a.amt}</b>}</span>) : <span className="folds">{l.acts.length ? "其他人弃牌" : "没有行动"}</span>}</p></section>;
   })}{end}</div>;

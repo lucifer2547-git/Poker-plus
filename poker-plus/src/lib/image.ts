@@ -4,9 +4,10 @@ import { isCard, rankLabel, type Card } from "../../shared/cards.ts";
 import { STREETS, duel, fmt, heroIndex, label, leadOf, mine, myNet, stateAt, type Hand } from "../../shared/hand.ts";
 import { SUIT_INK, SUIT_PATH } from "../record/suits.ts";
 import { brush } from "../record/art.ts";
+import { LANG } from "./i18n.ts";
 import { lines, money } from "../record/ui.tsx";
 
-const W = 1080, H = 1440, P = 84, INK = "#f2ede3", DIM = "#b0a48f";
+const SW = LANG === "en" ? 118 : 84, W = 1080, H = 1440, P = 84, INK = "#f2ede3", DIM = "#b0a48f";
 const SANS = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif', SONG = '"Noto Serif SC","Songti SC","STSong","Noto Serif CJK SC",serif', NUM = '"Oranienbaum",' + SONG;
 
 /** 墨金底：深棕打底，横向细拉丝，一道斜的暗金反光 */
@@ -26,13 +27,13 @@ export async function shareImage(h: Hand, o: { title: string; ask: number | null
     const k = (w * (big ? 0.46 : 0.42)) / 24; g.save(); g.translate(big ? x + w * 0.9 - 24 * k : x + w / 2 - 12 * k, y + hh - w * 0.1 - 24 * k); g.scale(k, k); g.fill(new Path2D(SUIT_PATH[c[1]])); g.restore();
   };
   // 标点不落在行首
-  const wrap = (t: string, max: number) => { const out: string[] = []; let l = ""; for (const ch of t) { if (g.measureText(l + ch).width > max && l) { const k = /[，。？！、）：；”?!,.)]/.test(ch) && l.length > 1 ? l.length - 1 : l.length; out.push(l.slice(0, k)); l = l.slice(k) + ch; } else l += ch; } if (l) out.push(l); return out; };
+  const wrap = (t: string, max: number) => { const out: string[] = []; let l = ""; for (const ch of t.match(/[\x21-\x7e]+ ?|[^]/g) ?? []) { if (g.measureText(l + ch.trimEnd()).width > max && l) { const k = /^[，。？！、）：；”?!,.)]/.test(ch) && l.length > 1 ? l.length - 1 : l.length; out.push(l.slice(0, k).trimEnd()); l = l.slice(k) + ch; } else l += ch; } if (l) out.push(l); return out; };
 
   const upto = o.cut ?? h.events.length, s = stateAt(h, upto), lead = h.players[leadOf(h, o.cut === null)], name = mine(h) ? h.players[heroIndex(h)].pos : lead ? label(lead) : duel(h, upto), net = o.cut === null ? myNet(h) : null;
   metal(g);
 
   // 标题：在逗号处断行，再按长短定大小。可以没有标题，牌就更大
-  const t = o.title.trim(), max = W - P * 2, pieces = t.split(/(?<=[，。；！？、])/).filter(Boolean); let size = t.length <= 16 ? 96 : t.length <= 30 ? 76 : 62, ls: string[] = [];
+  const t = o.title.trim(), max = W - P * 2, pieces = t.split(/(?<=[，。；！？、]|[,.?!] )/).filter(Boolean); let size = t.length <= 16 ? 96 : t.length <= 30 ? 76 : 62, ls: string[] = [];
   for (; t; size -= 4) { font(size, 600, SONG); ls = []; let l = ""; for (const x of pieces) { if (l && g.measureText(l + x).width > max) { ls.push(l); l = ""; } if (g.measureText(l + x).width > max) { const w = wrap(l + x, max); l = w.pop()!; ls.push(...w); } else l += x; } if (l) ls.push(l); if (ls.length <= 3 || size < 48) break; }
   let y = 92 + (t ? size : 0); for (const l of ls.slice(0, 3)) { text(l, P, y, INK); y += size * 1.4; }
 
@@ -47,8 +48,8 @@ export async function shareImage(h: Hand, o: { title: string; ask: number | null
   // 行动经过：每条街一行，自己亮，别人暗，弃牌不写
   let fy = foot + 74; const rows = h.brief ? [] : lines(h, upto).map((l) => ({ st: STREETS[l.street], acts: l.acts.filter((a) => a.k !== "fold" || a.hero).map((a) => ({ me: a.hero, t: `${a.who} ${a.text.replace("加注到", "加注")}` })) })).filter((l) => l.acts.length);
   rows.forEach((l, i) => {
-    const max = W - P * 2 - 84 - (o.url ? 236 : i > 1 ? 230 : 0), wid = (px: number) => l.acts.reduce((a, x) => (font(px, x.me ? 600 : 400), a + g.measureText(x.t).width + px * 0.9), 0); let px = 28; while (px > 18 && wid(px) > max) px--;
-    font(28); text(l.st, P, fy, DIM); let x = P + 84; for (const a of l.acts) { font(px, a.me ? 600 : 400); text(a.t, x, fy, a.me ? INK : DIM); x += g.measureText(a.t).width + px * 0.9; } fy += 50;
+    const max = W - P * 2 - SW - (o.url ? 236 : i > 1 ? 230 : 0), wid = (px: number) => l.acts.reduce((a, x) => (font(px, x.me ? 600 : 400), a + g.measureText(x.t).width + px * 0.9), 0); let px = 28; while (px > 18 && wid(px) > max) px--;
+    font(28); text(l.st, P, fy, DIM); let x = P + SW; for (const a of l.acts) { font(px, a.me ? 600 : 400); text(a.t, x, fy, a.me ? INK : DIM); x += g.measureText(a.t).width + px * 0.9; } fy += 50;
   });
   if (!rows.length) { font(30); text([h.bb > 0 && !h.brief && `盲注 ${fmt(h.sb)}/${fmt(h.bb)}`, o.nick].filter(Boolean).join("　"), P, fy, DIM); }
   if (o.url) {

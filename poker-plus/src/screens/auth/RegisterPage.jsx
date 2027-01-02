@@ -3,6 +3,7 @@ import { Shuffle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import PwInput from '../../components/community/PwInput';
 import { Bar } from '../../record/ui.tsx';
+import { Agree } from '../community/LegalPage';
 
 const TERMS = ['River', 'Flop', 'Turn', 'Bluff', 'Check', 'Fold', 'Raise', 'Call', 'Bet', 'Pot', 'Equity', 'GTO', 'Nuts', 'Button', 'Stack', 'Range'];
 const randomNickname = () => `${TERMS[Math.floor(Math.random() * TERMS.length)]}_${Math.floor(Math.random() * 9000) + 1000}`;
@@ -35,6 +36,7 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
         </div>
         <input className="inp" type="email" name="email" autoComplete="email" spellCheck={false} aria-label="邮箱" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} />
         <PwInput name="password" autoComplete="new-password" placeholder="密码，至少 8 位，含字母和数字" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Agree />
         {error && <p className="err" role="alert">{error}</p>}
         <button type="submit" disabled={loading} className="btn pri">{loading ? '注册中…' : '注册'}</button>
       </form>

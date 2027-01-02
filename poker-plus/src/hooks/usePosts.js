@@ -7,6 +7,9 @@ const cache = new Map();
 /** 删帖后从缓存里去掉 */
 export const dropPost = (id) => cache.forEach(c => { c.posts = c.posts.filter(p => p.id !== id); });
 
+/** 拉黑或举报后，缓存的列表全部作废 */
+export const dropAll = () => cache.clear();
+
 /** 帖子列表。type: all | replay | discussion；extra: 附加查询，如 { sort: 'hot' }、{ user: id }、{ liked: 1 }、{ q: '…' } */
 export function usePosts(type = 'all', extra = {}) {
   const { user } = useAuth();

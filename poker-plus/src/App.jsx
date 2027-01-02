@@ -24,6 +24,10 @@ import NotificationsPage from './screens/community/NotificationsPage';
 import MyLikesPage from './screens/community/MyLikesPage';
 import AboutPage from './screens/community/AboutPage';
 import FeedbackPage from './screens/community/FeedbackPage';
+import LegalPage from './screens/community/LegalPage';
+import BlocksPage from './screens/community/BlocksPage';
+import AdminPage from './screens/community/AdminPage';
+import ResetPage from './screens/auth/ResetPage';
 import LoginPage from './screens/auth/LoginPage';
 import RegisterPage from './screens/auth/RegisterPage';
 
@@ -69,8 +73,12 @@ function Page({ path }) {
     case 'account': return <AccountPage onBack={toMe} onNavigate={go} />;
     case 'likes': return <MyLikesPage onBack={toMe} onNavigate={go} />;
     case 'about': return <AboutPage onBack={toMe} />;
+    case 'privacy': case 'terms': return <LegalPage key={a} kind={a} onBack={() => back('/about')} />;
+    case 'blocks': return <BlocksPage onBack={() => back('/account')} onNavigate={go} />;
+    case 'admin': return <AdminPage onBack={() => back('/account')} onNavigate={go} />;
+    case 'reset': return <ResetPage onBack={() => back('/login')} onSuccess={afterLogin} />;
     case 'feedback': return <FeedbackPage onBack={toMe} />;
-    case 'login': return <LoginPage onBack={leaveLogin} onSuccess={afterLogin} onGoRegister={() => nav('/register', true)} />;
+    case 'login': return <LoginPage onBack={leaveLogin} onSuccess={afterLogin} onGoRegister={() => nav('/register', true)} onForgot={() => nav('/reset')} />;
     case 'register': return <RegisterPage onBack={leaveLogin} onSuccess={afterLogin} onGoLogin={() => nav('/login', true)} />;
     default: return <Home />;
   }

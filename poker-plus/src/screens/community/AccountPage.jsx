@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, ChevronRight, Download, Lock, LogOut, MessageSquare, Trash2, Upload } from 'lucide-react';
+import { Ban, Camera, Download, Flag, Lock, LogOut, MessageSquare, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from '../../components/community/UserAvatar';
 import PwInput from '../../components/community/PwInput';
 import { SyncChip } from '../../record/record.tsx';
 import { Bar, Sheet, toast } from '../../record/ui.tsx';
 import { ask, DEMO } from '../../lib/api.ts';
+import { shareFile } from '../../lib/native.ts';
 import { exportAll, handsOf, importAll, pending, refreshMe, useStore } from '../../lib/store.ts';
 
 // 账号、备份和其他不常用的都收在这一页
@@ -108,7 +109,7 @@ export default function AccountPage({ onBack, onNavigate }) {
   // 数据备份：登录与否都能用
   const doExport = () => {
     if (DEMO) return toast('体验版不能导出文件，正式版可以');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportAll()], { type: 'application/json' })); a.download = `poker-plus-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    shareFile(`poker-plus-${new Date().toISOString().slice(0, 10)}.json`, new Blob([exportAll()], { type: 'application/json' })).catch(() => toast('导出失败，请重试'));
   };
   const doImport = async (f) => { if (!f) return; try { const n = await importAll(await f.text()); toast(n ? `导入了 ${n} 条记录` : '这些记录本机都已经有了'); } catch (e) { toast(e.message); } };
   const Row = ({ icon: I, label, value, onClick, danger, ...p }) => <li><button className={danger ? 'danger' : ''} onClick={onClick} {...p}><I aria-hidden /><span>{label}</span>{value && <em>{value}</em>}</button></li>;
@@ -128,6 +129,8 @@ export default function AccountPage({ onBack, onNavigate }) {
       <section className="sec"><ul className="rows">
         {isLoggedIn && <Row icon={Lock} label="修改密码" aria-expanded={showPwForm} onClick={() => { setShowPwForm(v => !v); setPwError(''); setPwDone(false); }} />}
         {showPwForm && <li className="form" style={{ gap: 10, padding: '4px 8px 16px' }}><PwInput label="原密码" autoComplete="current-password" value={oldPw} onChange={e => setOldPw(e.target.value)} placeholder="原密码" /><PwInput label="新密码" autoComplete="new-password" value={newPw} onChange={e => setNewPw(e.target.value)} placeholder="新密码，至少 8 位，含字母和数字" />{pwError && <p className="err" role="alert">{pwError}</p>}{pwDone && <p className="mute" role="status">密码已修改</p>}<button className="btn pri" onClick={handlePasswordChange} disabled={pwSaving || !newPw}>{pwSaving ? '保存中…' : '确认修改'}</button></li>}
+        {isLoggedIn && <Row icon={Ban} label="黑名单" onClick={() => onNavigate({ screen: 'blocks' })} />}
+        {user?.admin && <Row icon={Flag} label="处理举报" onClick={() => onNavigate({ screen: 'admin' })} />}
         <Row icon={MessageSquare} label="意见反馈" onClick={() => onNavigate({ screen: 'feedback' })} />
         {isLoggedIn && <><Row icon={LogOut} label="退出登录" onClick={() => setShowSignOutConfirm(true)} /><Row icon={Trash2} label="注销账号" danger onClick={() => { setShowDeleteConfirm(true); setDeleteInput(''); }} /></>}</ul></section>
 

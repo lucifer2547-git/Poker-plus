@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Copy, ImageDown, Link2, MoreHor
 import { STREETS, duel, fmt, forShare, heroIndex, label, leadOf, mine, myNet, newHand, positions, stateAt, type Hand } from "../../shared/hand.ts";
 import { isCard, type Card } from "../../shared/cards.ts";
 import { api, ApiError, ask as sure, DEMO } from "../lib/api.ts";
+import { ORIGIN, copyText, shareFile } from "../lib/native.ts";
 import { autoTitle, bestAsk, choices, decisions, streetCuts } from "../lib/describe.ts";
 import { shareImage } from "../lib/image.ts";
 import { back, nav } from "../lib/router.ts";
@@ -81,7 +82,7 @@ export function PostHand({ post, vote, castVote, reveal, children }: { post: any
     {askAt !== null && <section className="vote sec"><h2>{voted ? (total ? `${total} 人投票` : "还没有人投票") : "你怎么打？"}</h2>
       {!voted ? <div className="vote-b">{cho.map((c) => <button key={c.k} onClick={() => castVote(c.k).catch((e) => toast(e.message))}>{c.t}</button>)}</div>
         : <div className="bars">{cho.map((c) => { const n = vote.counts[c.k] ?? 0, pc = total ? Math.round((n / total) * 100) : 0; return <div key={c.k} className={vote.mine === c.k ? "mine" : ""}><i style={{ transform: `scaleX(${pc / 100})` }} /><span>{c.t}{vote.mine === c.k && <small>你</small>}{real?.t === "act" && real.k === c.k && <small>楼主</small>}</span>{total > 0 && <b>{pc}%</b>}</div>; })}</div>}</section>}
-    {!h.brief && <section className="sec"><Story h={h} upto={upto} end={post.closed && !own ? <p className="mute">后面未公布</p> : cut === null ? <ResultText h={h} /> : undefined} /><button className="link" style={{ margin: "12px 0 0 46px" }} onClick={() => setPlay(true)}><Play aria-hidden fill="currentColor" style={{ width: 14 }} />回放</button></section>}
+    {!h.brief && <section className="sec"><Story h={h} upto={upto} end={post.closed && !own ? <p className="mute">后面未公布</p> : cut === null ? <ResultText h={h} /> : undefined} /><button className="link" style={{ margin: "12px 0 0 calc(var(--stw, 44px) + 2px)" }} onClick={() => setPlay(true)}><Play aria-hidden fill="currentColor" style={{ width: 14 }} />回放</button></section>}
     {own && post.closed && <div className="two" style={{ marginTop: 32 }}><button className="btn" onClick={() => setAll(!all)}>{all ? "看公开的" : "看完整的"}</button><button className="btn" onClick={open}>公布后续</button></div>}
     {play && <Replay h={h} upto={upto} onClose={() => setPlay(false)} />}</div>;
 }
@@ -91,7 +92,7 @@ function ShareSheet({ recId, h, onClose }: { recId: string; h: Hand; onClose: ()
   const s = useStore(), sts = streetCuts(h), best = decisions(h).find((x) => x.i === bestAsk(h)), key = `pp_share_${recId}`, prev = ls.get<{ id: string; owner: string } | null>(key, null);
   const [to, setTo] = useState<number | null>(() => best?.street ?? null), [stop, setStop] = useState(true), [title, setTitle] = useState<string | null>(null), [body, setBody] = useState(""), [names, setNames] = useState(false), [img, setImg] = useState(""), [post, setPost] = useState<string | null>(prev && prev.owner === s.user?.id ? prev.id : null), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const at = sts.find((x) => x.k === to), ask = at && stop ? at.ask : null, cut = at ? ask ?? at.end : null;
-  const sh = forShare(h, { names }), auto = autoTitle(sh, ask, cut), t = title ?? auto, url = post && !DEMO ? `${location.origin}/p/${post}` : undefined;
+  const sh = forShare(h, { names }), auto = autoTitle(sh, ask, cut), t = title ?? auto, url = post && !DEMO ? `${ORIGIN}/p/${post}` : undefined;
   useEffect(() => { let live = true; const k = setTimeout(() => shareImage(sh, { title: t, ask, cut, url, nick: s.user?.nick }).then((c) => live && setImg(c.toDataURL("image/png"))).catch(() => live && setErr("图片生成失败，可以改用链接分享")), 120); return () => { live = false; clearTimeout(k); }; }, [t, ask, cut, url, names]); const box = useRef<HTMLTextAreaElement>(null); useEffect(() => { const e = box.current; if (e) { e.style.height = "auto"; e.style.height = `${e.scrollHeight}px`; } }, [t]);
   const publish = async (listed: boolean): Promise<string | null> => {
     if (!s.user) { onClose(); ls.set("pp_after", `/h/${recId}`); ls.set("pp_share_now", recId); nav("/login"); toast("登录后接着分享，这手牌已经存好了"); return null; }
@@ -99,13 +100,13 @@ function ShareSheet({ recId, h, onClose }: { recId: string; h: Hand; onClose: ()
     try { await api("POST", "/posts", { id, title: t, body, hand: sh, ask, cut, listed }); ls.set(key, { id, owner: s.user.id }); setPost(id); return id; }
     catch (e) { setErr(e instanceof ApiError && e.status === 401 ? "登录已过期，请重新登录后再分享" : (e as Error).message); return null; } finally { setBusy(false); }
   };
-  const link = async () => { const id = post ?? (await publish(false)); if (!id) return; const x = `${location.origin}/p/${id}`; try { await navigator.clipboard.writeText(x); toast("链接已复制"); } catch { prompt("长按复制链接", x); } };
-  const file = async () => { if (DEMO) return toast("体验版里请长按或右键图片保存"); const blob = await (await fetch(img)).blob(), f = new File([blob], "poker-plus.png", { type: "image/png" }); if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: t }); return; } catch (e) { if ((e as Error).name === "AbortError") return; } } const a = document.createElement("a"); a.href = img; a.download = "poker-plus.png"; a.click(); };
+  const link = async () => { const id = post ?? (await publish(false)); if (!id) return; const x = `${ORIGIN}/p/${id}`; (await copyText(x)) ? toast("链接已复制") : prompt("长按复制链接", x); };
+  const file = async () => { if (DEMO) return toast("体验版里请长按或右键图片保存"); try { await shareFile("poker-plus.png", await (await fetch(img)).blob(), t); } catch { setErr("图片没发出去，请重试"); } };
   return <Sheet title="分享" onClose={onClose}><div className="share">
       <div className="ttl"><textarea className="ttl-in" ref={box} rows={1} aria-label="标题" value={t} placeholder="没有标题" maxLength={60} onChange={(e) => { setTitle(e.target.value.replace(/\n/g, "")); }} />
         <div className="ttl-a">{title !== null && title !== auto && <button className="link" onClick={() => setTitle(null)}>自动生成</button>}{t && <button className="link" onClick={() => setTitle("")}>不要标题</button>}</div></div>
       <div className="share-img">{img ? <img src={img} alt={`分享图：${t || "没有标题"}`} width={1080} height={1440} /> : <span className="skel" style={{ width: 230, height: 306 }} role="status" aria-label="正在生成图片" />}</div>
-      {sts.length > 0 && <div><div className="cuts" role="group" aria-label="公开到哪条街">{sts.map((x) => <button key={x.k} aria-pressed={to === x.k} onClick={() => setTo(x.k)}>{STREETS[x.k]}</button>)}<button aria-pressed={to === null} onClick={() => setTo(null)}>全部</button></div>
+      {sts.length > 0 && <div><div className="cuts" role="group" aria-label="公开到哪条街">{sts.map((x) => <button key={x.k} aria-pressed={to === x.k} onClick={() => setTo(x.k)}>{STREETS[x.k]}</button>)}<button aria-pressed={to === null} onClick={() => setTo(null)}>全部##hand</button></div>
         {ask !== null && <p className="cut-h">停在我行动前，由大家投票</p>}</div>}
       <details className="more"><summary>更多<ChevronDown aria-hidden /></summary><div className="form">
         <label className="field"><span>补充说明</span><textarea rows={2} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} /></label>
