@@ -36,6 +36,9 @@ export function useLedger() {
     return result;
   }, [records]);
 
+  /** 用过的行程，新的在前 */
+  const savedTrips = useMemo(() => [...new Set(records.map(r => r.trip).filter(Boolean))], [records]);
+
   const locationStats = useMemo(() => {
     const map = {};
     for (const r of records) {
@@ -48,5 +51,5 @@ export function useLedger() {
     return Object.values(map).sort((a, b) => b.profit - a.profit);
   }, [records]);
 
-  return { records, addRecord, updateRecord, deleteRecord, summary, savedLocations, locationStats, loading, error };
+  return { records, addRecord, updateRecord, deleteRecord, summary, savedLocations, savedTrips, locationStats, loading, error };
 }

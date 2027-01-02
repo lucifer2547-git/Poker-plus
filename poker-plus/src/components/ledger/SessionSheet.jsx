@@ -7,11 +7,13 @@ const STRADDLES = [['', '无'], ['utg', 'UTG'], ['button', 'BTN'], ['mississippi
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const str = (v) => (v == null ? '' : String(v)), num = (v) => (v === '' ? undefined : Number(v));
 
+/** 三天内接着打，多半还在同一趟行程里 */
+const sameTrip = (l) => l?.trip && Math.abs(new Date(today()) - new Date(l.date)) < 3.5 * 864e5 ? l.trip : undefined;
 /** 记一场。盲注和地点沿用上一场，通常只填买入和离桌两个数 */
-export default function SessionSheet({ record, last, locations, onSave, onDelete, onClose }) {
+export default function SessionSheet({ record, last, locations, trips = /** @type {string[]} */ ([]), onSave, onDelete, onClose }) {
   const [f, setF] = useState(() => {
-    const r = record ?? { sb: last?.sb, bb: last?.bb, location: last?.location };
-    return { date: r.date ?? today(), sb: str(r.sb), bb: str(r.bb), anteType: r.anteType ?? '', anteAmount: str(r.anteAmount), straddleType: r.straddleType ?? '', straddleAmount: str(r.straddleAmount), buyIn: str(r.buyIn), cashOut: str(r.cashOut), duration: str(r.duration), playerCount: str(r.playerCount), location: str(r.location), notes: str(r.notes) };
+    const r = record ?? { sb: last?.sb, bb: last?.bb, location: last?.location, trip: sameTrip(last) };
+    return { date: r.date ?? today(), sb: str(r.sb), bb: str(r.bb), anteType: r.anteType ?? '', anteAmount: str(r.anteAmount), straddleType: r.straddleType ?? '', straddleAmount: str(r.straddleAmount), buyIn: str(r.buyIn), cashOut: str(r.cashOut), duration: str(r.duration), playerCount: str(r.playerCount), location: str(r.location), trip: str(r.trip), notes: str(r.notes) };
   });
   const [err, setErr] = useState('');
   const set = (k) => (v) => { setErr(''); setF((o) => ({ ...o, [k]: v })); }, ev = (k) => (e) => set(k)(e.target.value);
@@ -28,7 +30,7 @@ export default function SessionSheet({ record, last, locations, onSave, onDelete
       date: f.date, sb: Number(f.sb), bb: Number(f.bb), buyIn: Number(f.buyIn), cashOut: Number(f.cashOut),
       anteType: f.anteType || null, anteAmount: f.anteType ? num(f.anteAmount) : undefined,
       straddleType: f.straddleType || null, straddleAmount: f.straddleType ? num(f.straddleAmount) : undefined,
-      duration: num(f.duration), playerCount: num(f.playerCount), location: f.location.trim() || undefined, notes: f.notes.trim() || undefined,
+      duration: num(f.duration), playerCount: num(f.playerCount), location: f.location.trim() || undefined, trip: f.trip.trim() || undefined, notes: f.notes.trim() || undefined,
     });
   };
   return (
@@ -38,7 +40,9 @@ export default function SessionSheet({ record, last, locations, onSave, onDelete
         {profit !== null && <p className="lres" role="status">这一场 <b className={`net ${tone(profit)}`}>{money(profit)}</b></p>}
         <div className="two"><Num label="小盲" value={f.sb} onChange={set('sb')} /><Num label="大盲" value={f.bb} onChange={set('bb')} /></div>
         <label className="field"><span>日期</span><input type="date" value={f.date} max={today()} onChange={ev('date')} /></label>
-        <label className="field"><span>地点</span><input autoComplete="off" maxLength={30} list="ledger-loc" placeholder="选填" value={f.location} onChange={ev('location')} /></label>
+        <div className="two"><label className="field"><span>地点</span><input autoComplete="off" maxLength={30} list="ledger-loc" placeholder="选填" value={f.location} onChange={ev('location')} /></label>
+          <label className="field"><span>行程</span><input autoComplete="off" maxLength={30} list="ledger-trip" placeholder="选填" value={f.trip} onChange={ev('trip')} /></label></div>
+        <datalist id="ledger-trip">{trips.map((l) => <option key={l} value={l} />)}</datalist>
         <datalist id="ledger-loc">{locations.map((l) => <option key={l} value={l} />)}</datalist>
         <details className="more" open={!!record && !!(f.duration || f.playerCount || f.notes || f.anteType || f.straddleType)}>
           <summary>更多<ChevronDown aria-hidden /></summary>

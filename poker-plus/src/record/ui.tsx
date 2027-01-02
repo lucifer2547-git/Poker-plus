@@ -83,12 +83,6 @@ export function ResultText({ h }: { h: Hand }) {
   return <div className="res">{main.map((p, k) => <p key={k}>{main.length > 1 ? (k ? `边池 ${k}：` : "主池：") : ""}{p.winners!.map((i) => (i === hi ? "我" : label(h.players[i])) + (r.names[i] && p.eligible.length > 1 ? `（${r.names[i]}）` : "")).join("、")}{p.winners!.length > 1 ? " 平分 " : " 赢下 "}<b>{fmt(p.amount)}</b></p>)}</div>;
 }
 
-/** 从 0 开始的累计曲线 */
-export function Curve({ title, line: L }: { title: string; line: number[] }) {
-  const lo = Math.min(...L), hi = Math.max(...L), sp = hi - lo || 1, X = (i: number) => (i / Math.max(1, L.length - 1)) * 320, Y = (v: number) => 8 + (1 - (v - lo) / sp) * 104;
-  return <figure className="curve"><figcaption className="sr-only">{title}</figcaption><svg viewBox="0 0 320 120" preserveAspectRatio="none" role="img" aria-label={`从 0 到 ${money(L[L.length - 1])}，最高 ${money(hi)}，最低 ${money(lo)}`}><line x1="0" x2="320" y1={Y(0)} y2={Y(0)} className="zero" /><polyline points={L.map((v, i) => `${X(i)},${Y(v)}`).join(" ")} /></svg><p><span>最高 {money(hi)}</span><span>最低 {money(lo)}</span></p></figure>;
-}
-
 export function Num({ label: l, value, onChange, hint, ...p }: { label: string; value: string; onChange: (v: string) => void; hint?: string; placeholder?: string }) {
   return <label className="field"><span>{l}</span><input inputMode="decimal" autoComplete="off" value={value} onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); if ((v.match(/\./g) ?? []).length < 2 && v.length < 12) onChange(v); }} {...p} />{hint && <small>{hint}</small>}</label>;
 }
