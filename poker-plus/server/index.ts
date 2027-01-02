@@ -13,7 +13,7 @@ const mounted = !process.env.IN_DOCKER || isPersistent(readFileSync("/proc/self/
 if (!mounted) console.warn(`⚠️ ${DATA} 没有挂载持久化卷：重新部署会丢失所有账号和牌谱！请在部署平台给它加一个 Volume。`);
 const db = openDb(DATA);
 // 放不进去（比如昵称被占了）也不能影响服务启动
-try { seedSamples(db, process.env.SAMPLES !== "off"); } catch (e) { console.error("示例帖子没放进去", e); }
+try { seedSamples(db, process.env.SAMPLES === "on"); } catch (e) { console.error("示例帖子没放进去", e); }
 const { app, postMeta } = createApp(db, {
   persistent: () => mounted,
   trustProxy: process.env.TRUST_PROXY === "1",

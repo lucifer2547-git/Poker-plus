@@ -25,9 +25,9 @@ let user: any = null; const posts: any[] = [], cms: any[] = [], votes: Record<st
 const withCut = (p: any) => { const cut = p.ask ?? p.cut ?? null; return { ...p, cut, closed: cut !== null }; };
 const add = (p: any, t = Date.now()) => { posts.unshift({ body: "", tags: [], hand: null, ask: null, cut: null, closed: false, listed: true, like_count: 0, comment_count: 0, vote_count: 0, liked: false, user_id: me.id, profile: { nickname: user?.nick ?? me.nick, avatar_url: null }, can_delete: true, created: t, created_at: iso(t), ...withCut(p), type: p.hand ? "replay" : "discussion" }); votes[p.id] ??= { mine: null, counts: {} }; };
 for (const x of samples().reverse()) {
-  add({ id: x.id, title: x.title, body: x.body, tags: x.tags, hand: x.hand, ask: x.ask, cut: x.cut, like_count: x.likes.length, vote_count: Object.keys(x.votes).length, comment_count: x.comments.length, can_delete: false, user_id: `sample-${x.by}`, profile: { nickname: nickOf(x.by), avatar_url: null } }, ago(x.hours * 60));
+  add({ id: x.id, title: x.title, body: x.body, tags: x.tags.filter((t) => t !== "示例"), hand: x.hand, ask: x.ask, cut: x.cut, like_count: x.likes.length, vote_count: Object.keys(x.votes).length, comment_count: x.comments.length, can_delete: false, user_id: `sample-${x.by}`, profile: { nickname: nickOf(x.by, true), avatar_url: null } }, ago(x.hours * 60));
   for (const c of Object.values(x.votes)) votes[x.id].counts[c] = (votes[x.id].counts[c] ?? 0) + 1;
-  x.comments.forEach((c, i) => cms.push({ id: `${x.id}-${i}`, post: x.id, parent_id: c.to === undefined ? null : `${x.id}-${c.to}`, user_id: `sample-${c.by}`, content: c.text, created_at: iso(ago(x.hours * 60 - 9 * (i + 1))), like_count: 0, liked: false, can_delete: false, profile: { nickname: nickOf(c.by), avatar_url: null } }));
+  x.comments.forEach((c, i) => cms.push({ id: `${x.id}-${i}`, post: x.id, parent_id: c.to === undefined ? null : `${x.id}-${c.to}`, user_id: `sample-${c.by}`, content: c.text, created_at: iso(ago(x.hours * 60 - 9 * (i + 1))), like_count: 0, liked: false, can_delete: false, profile: { nickname: nickOf(c.by, true), avatar_url: null } }));
 }
 const view = (p: any) => ({ ...p, hand: p.closed && p.user_id !== me.id ? cutHand(p.hand, p.cut) : p.hand });
 export async function demoApi(method: string, path: string, body: any): Promise<any> {
@@ -35,7 +35,7 @@ export async function demoApi(method: string, path: string, body: any): Promise<
   if (u === "/login" || u === "/register") return { user: (user = { ...me, nick: body.nick || me.nick }) };
   if (u === "/logout") { user = null; return {}; }
   if (u === "/me") return method === "GET" ? { user } : { user: (user = { ...me, ...user, ...(body.nick && { nick: body.nick }), ...(body.bio !== undefined && { bio: body.bio }), ...(body.avatar && { avatar_url: body.avatar }) }) };
-  if (seg[0] === "users") return { profile: { id: seg[1], nickname: seg[1] === me.id ? user?.nick ?? me.nick : nickOf(seg[1].slice(-1) as Who), bio: seg[1] === me.id ? "" : BIO, avatar_url: null, post_count: posts.filter((p) => p.user_id === seg[1]).length } };
+  if (seg[0] === "users") return { profile: { id: seg[1], nickname: seg[1] === me.id ? user?.nick ?? me.nick : nickOf(seg[1].slice(-1) as Who, true), bio: seg[1] === me.id ? "" : BIO, avatar_url: null, post_count: posts.filter((p) => p.user_id === seg[1]).length } };
   if (u === "/posts" && method === "GET") { let r = posts.filter((p) => (q.get("user") ? p.user_id === q.get("user") : p.listed) && (!q.get("type") || p.type === q.get("type")) && (!q.get("liked") || p.liked) && (!q.get("q") || (p.title + p.body + p.tags).includes(q.get("q")!))); if (q.get("sort") === "hot") r = [...r].sort((a, b) => b.like_count * 2 + b.comment_count * 3 + b.vote_count - a.like_count * 2 - a.comment_count * 3 - a.vote_count); return { posts: r.map(view), more: false }; }
   if (u === "/posts") { const o = posts.find((p) => p.id === body.id); o ? Object.assign(o, withCut(body)) : add(body); return {}; }
   if (u === "/notifications") return { notifications: [] };

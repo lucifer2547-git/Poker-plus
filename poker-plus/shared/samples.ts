@@ -7,7 +7,8 @@ export type Who = "A" | "B" | "C" | "D";
 export type Sample = { id: string; by: Who; hours: number; title: string; body: string; tags: string[]; hand: Hand | null; ask: number | null; cut: number | null; likes: Who[]; votes: Partial<Record<Who, string>>; comments: { by: Who; text: string; to?: number }[] };
 export const WHO: Who[] = ["A", "B", "C", "D"];
 const NAME: Record<Who, string> = { A: "小满", B: "老周", C: "Kenji", D: "阿宁" };
-export const nickOf = (w: Who) => `${NAME[w]}（示例）`;
+/** 公开的服务器上必须带标记；体验版是私人的，只看版式，用 plain */
+export const nickOf = (w: Who, plain = false) => (plain ? NAME[w] : `${NAME[w]}（示例）`);
 export const BIO = "示例账号，帖子和评论都是测试内容";
 
 const hand = (t: string): Hand => { const r = parseShorthand(t, { sb: 1, bb: 2, n: 6 }); if (!r.hand) throw new Error(r.error ?? "示例牌谱写错了"); return r.hand; };

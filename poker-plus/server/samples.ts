@@ -1,4 +1,4 @@
-// 示例帖子只放一次；管理员删掉的不会自己回来。正式推广前设 SAMPLES=off 重启，就会连同示例账号一起清掉，真实用户的内容不受影响。
+// 默认不放。设 SAMPLES=on 重启会放一次示例帖子，管理员删掉的不会自己回来；去掉这个变量再重启，就会连同示例账号一起清掉，真实用户的内容不受影响。
 import type { DatabaseSync } from "node:sqlite";
 import { BIO, nickOf, samples, WHO, type Who } from "../shared/samples.ts";
 
