@@ -37,7 +37,7 @@ export default function SearchPage({ onBack, onNavigate }) {
   return (
     <div className="rec">
       <header className="bar"><button aria-label="返回" onClick={onBack} className="ib"><ChevronLeft /></button>
-        <label className="search" style={{ marginRight: 12 }}><input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" aria-label="搜索帖子或标签" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索帖子" />{query && <button aria-label="清空" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="ib" style={{ marginRight: -14 }}><X /></button>}</label></header>
+        <label className="search" style={{ marginRight: 12 }}><input ref={inputRef} type="search" autoCapitalize="none" autoCorrect="off" enterKeyHint="search" autoComplete="off" aria-label="搜索帖子或标签" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索帖子" />{query && <button aria-label="清空" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="ib" style={{ marginRight: -14 }}><X /></button>}</label></header>
       <main><h1 className="sr-only">搜索</h1>
         {searched && <div className="sub" style={{ margin: '0 20px 8px' }}>{TYPE_TABS.map(t => <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>}
         {!searched && <div className="picks" style={{ padding: '20px' }}>{['短码', '河牌', '全下', '诈唬'].map(t => <button key={t} onClick={() => setQuery(t)}>{t}</button>)}</div>}

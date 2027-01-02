@@ -68,7 +68,7 @@ export default function CreatePost({ onBack, onSuccess, initialData }) {
       <div className="field sec">
         <label htmlFor="cp-tag" className="sr-only">标签</label>
         {tags.length > 0 && <div className="picks">{tags.map(tag => <button key={tag} type="button" aria-label={`删掉标签 ${tag}`} onClick={() => removeTag(tag)} className="inline-flex items-center gap-1.5">#{tag}<X size={15} aria-hidden /></button>)}</div>}
-        {tags.length < MAX_TAGS && <div className="mkf"><input id="cp-tag" autoComplete="off" enterKeyHint="done" maxLength={20} value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), addTag())} placeholder="加标签" />{tagInput.trim() && <button type="button" className="btn" onClick={addTag}>添加</button>}</div>}
+        {tags.length < MAX_TAGS && <div className="mkf"><input id="cp-tag" autoCapitalize="none" autoCorrect="off" autoComplete="off" enterKeyHint="done" maxLength={20} value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), addTag())} placeholder="加标签" />{tagInput.trim() && <button type="button" className="btn" onClick={addTag}>添加</button>}</div>}
       </div>
     </main>
   );

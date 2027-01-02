@@ -181,7 +181,7 @@ export function Text() {
   const store = async (share: boolean) => { if (!h || busy.current) return; busy.current = true; const id = uid(); try { await save("hand", full(), id); ls.set("pp_text", ""); share ? shareNow(id) : nav(`/h/${id}`, true); } catch { toast("没存下来：本机空间不足"); } finally { busy.current = false; } };
   const table = () => { if (!h || !okToDrop()) return; ls.set("pp_draft", { id: uid(), hand: full(), marks: [] }); ls.set("pp_text", ""); nav("/play", true); };
   return <main className="rec page has-foot"><ModeBar />
-    <textarea className="line code" style={{ marginTop: 16 }} rows={7} value={t} spellCheck={false} aria-label="用文字记牌" placeholder={EX} onChange={(e) => setT(e.target.value)} />
+    <textarea className="line code" autoCapitalize="none" autoCorrect="off" style={{ marginTop: 16 }} rows={7} value={t} spellCheck={false} aria-label="用文字记牌" placeholder={EX} onChange={(e) => setT(e.target.value)} />
     {t ? <button className="link" style={{ alignSelf: "flex-end" }} onClick={() => setT("")}>清空</button> : <>
       <details className="more"><summary>怎么写<ChevronDown aria-hidden /></summary><div className="mute form"><p>花色：s 黑桃，h 红桃，d 方块，c 梅花</p><p>行动：加注6、下20、跟、过、弃、全下</p><p>没提到的人自动弃牌或过牌</p><button className="link" style={{ margin: "-12px 0 0 -8px", alignSelf: "flex-start" }} onClick={() => setT(EX)}>填入示例</button></div></details></>}
     {t && p.error && <p className="err" role="alert">{tr(p.error)}</p>}{p.bad.length > 0 && <p className="mute">没看懂：{p.bad.join("、")}</p>}

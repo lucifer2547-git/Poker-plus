@@ -118,7 +118,7 @@ export default function AccountPage({ onBack, onNavigate }) {
       {isLoggedIn && (editing ? <div className="form" style={{ marginTop: 12 }}>
         <button type="button" aria-label="换头像" onClick={() => fileInputRef.current?.click()} style={{ position: 'relative', alignSelf: 'flex-start' }}><UserAvatar nickname={profile?.nickname} avatarUrl={profile?.avatar_url} size={76} /><span className="ib" style={{ position: 'absolute', right: -10, bottom: -8, width: 36, height: 36, background: 'var(--s3)' }}>{avatarUploading ? '…' : <Camera aria-hidden style={{ width: 17 }} />}</span></button>
         <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
-        <label className="field"><span>昵称</span><input autoComplete="nickname" value={nickname} onChange={e => setNickname(e.target.value)} maxLength={20} disabled={!canChangeNickname} />{!canChangeNickname && <small>{nicknameCountdown} 天后才能再改</small>}</label>
+        <label className="field"><span>昵称</span><input autoComplete="nickname" autoCapitalize="none" autoCorrect="off" value={nickname} onChange={e => setNickname(e.target.value)} maxLength={20} disabled={!canChangeNickname} />{!canChangeNickname && <small>{nicknameCountdown} 天后才能再改</small>}</label>
         <label className="field"><span>简介</span><textarea value={bio} onChange={e => setBio(e.target.value)} maxLength={100} rows={3} /></label>
         {saveError && <p className="err" role="alert">{saveError}</p>}
         <div className="two"><button className="btn" onClick={() => setEditing(false)}>取消</button><button className="btn pri" onClick={handleSave} disabled={saving || !nickname.trim()}>{saving ? '保存中…' : '保存'}</button></div>

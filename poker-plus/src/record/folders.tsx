@@ -38,7 +38,7 @@ export function Starred() {
 
 export function Find() {
   const hands = handsOf(useStore()), [v, setV] = useState(""), hit = v.trim() ? hands.filter((r) => match(r.data, v)) : [];
-  return <main className="rec page"><header className="bar"><button className="ib" aria-label="返回" onClick={() => back("/")}><ChevronLeft /></button><h1 className="sr-only">搜索手牌</h1><label className="search" style={{ marginRight: 12 }}><input type="search" autoFocus autoComplete="off" aria-label="搜索手牌" placeholder="AK、BTN、牌友、笔记" value={v} onChange={(e) => setV(e.target.value)} /></label></header>
+  return <main className="rec page"><header className="bar"><button className="ib" aria-label="返回" onClick={() => back("/")}><ChevronLeft /></button><h1 className="sr-only">搜索手牌</h1><label className="search" style={{ marginRight: 12 }}><input autoCapitalize="none" autoCorrect="off" type="search" autoFocus autoComplete="off" aria-label="搜索手牌" placeholder="AK、BTN、牌友、笔记" value={v} onChange={(e) => setV(e.target.value)} /></label></header>
     {v.trim() && !hit.length && <p className="empty">没有找到</p>}{hit.slice(0, 100).map((r) => <HandRow key={r.id} id={r.id} h={r.data} showFolder />)}</main>;
 }
 

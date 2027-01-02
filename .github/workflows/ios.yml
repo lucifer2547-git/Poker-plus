@@ -6,7 +6,7 @@ on:
     paths: ['poker-plus/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # 只用来把截图放到 ios-shots 分支
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:
   ios:
@@ -35,9 +35,12 @@ jobs:
           xcrun simctl boot $D || true; xcrun simctl bootstatus $D -b >/dev/null
           cd ios/App && xcodebuild test -project App.xcodeproj -scheme App -destination "id=$D" -derivedDataPath /tmp/dd2 -resultBundlePath /tmp/r.xcresult 2>&1 | tee /tmp/test.log | grep -E "error:|Test Case|没看到|TEST|failed" || true
           tail -5 /tmp/server.log; grep -q "TEST SUCCEEDED" /tmp/test.log
-      - name: 取出截图
+      - name: 截图放到 ios-shots 分支
         if: always()
-        run: mkdir -p /tmp/shots && xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/shots || true; cp /tmp/test.log /tmp/build.log /tmp/shots/ 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: ios-shots, path: /tmp/shots, retention-days: 7 }
+        working-directory: /tmp
+        run: |
+          mkdir -p shots raw && xcrun xcresulttool export attachments --path r.xcresult --output-path raw || true
+          node -e 'const fs=require("fs");for(const t of JSON.parse(fs.readFileSync("raw/manifest.json")))for(const a of t.attachments){const n=(a.suggestedHumanReadableName||a.exportedFileName).replace(/_\d+_[0-9A-F-]{36}/,"");if(/png$/i.test(n))fs.copyFileSync("raw/"+a.exportedFileName,"shots/"+n)}' || true
+          sips -Z 1400 shots/*.png >/dev/null || true
+          cp test.log build.log server.log shots/ 2>/dev/null || true
+          cd shots && git init -q -b ios-shots && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "截图 $GITHUB_SHA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" ios-shots

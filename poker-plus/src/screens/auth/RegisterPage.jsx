@@ -31,7 +31,7 @@ export default function RegisterPage({ onBack, onSuccess, onGoLogin }) {
       <h1 className="q">注册</h1>
       <form onSubmit={submit} className="form" style={{ gap: 12 }} noValidate>
         <div className="relative">
-          <input className="inp pr-12" name="nickname" autoComplete="nickname" spellCheck={false} aria-label="昵称" placeholder="昵称" maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} />
+          <input className="inp pr-12" name="nickname" autoCapitalize="none" autoCorrect="off" autoComplete="nickname" spellCheck={false} aria-label="昵称" placeholder="昵称" maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} />
           <button type="button" aria-label="换一个随机昵称" onClick={() => setNickname(randomNickname())} className="ib absolute right-1 top-1"><Shuffle aria-hidden /></button>
         </div>
         <input className="inp" type="email" name="email" autoComplete="email" spellCheck={false} aria-label="邮箱" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} />

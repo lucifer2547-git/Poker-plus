@@ -23,7 +23,7 @@ final class AppUITests: XCTestCase {
     private func see(_ label: String, _ begins: Bool = false, _ t: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) {
         let end = Date().addingTimeInterval(t)
         while Date() < end { if el(label, begins).exists { return }; Thread.sleep(forTimeInterval: 0.3) }
-        shot("missing"); XCTFail("没看到：\(label)\n\(app.debugDescription.prefix(6000))", file: file, line: line)
+        shot("missing"); let all = app.webViews.descendants(matching: .any).allElementsBoundByIndex.prefix(80).map { $0.label }.filter { !$0.isEmpty }.joined(separator: " | "); XCTFail("没看到：\(label) ←→ \(all.replacingOccurrences(of: "\n", with: " "))", file: file, line: line)
     }
     private func tap(_ label: String, _ begins: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
         see(label, begins, file: file, line: line); el(label, begins).tap(); Thread.sleep(forTimeInterval: 0.5)
