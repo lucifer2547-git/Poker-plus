@@ -24,7 +24,7 @@ test("拉黑后互相看不到帖子、评论和通知，可以解除", async ()
   assert.equal((await a("POST", "/blocks", { id: B })).blocked, true);
   assert.deepEqual(await ids(a), ["post-aaaa"]); assert.deepEqual(await ids(b), ["post-bbbb"]); assert.equal((await ids(g)).length, 2);
   assert.equal((await a("GET", "/posts/post-aaaa")).comments.length, 0); assert.equal((await g("GET", "/posts/post-aaaa")).comments.length, 1); assert.equal((await a("GET", "/notifications")).notifications.length, 0);
-  assert.equal((await b("POST", "/posts/post-aaaa/comments", { content: "还想评论" })).s, 403);
+  assert.equal((await b("POST", "/posts/post-aaaa/comments", { content: "还想评论" })).s, 404); assert.equal((await a("GET", "/posts/post-bbbb")).s, 404); assert.equal((await b("GET", "/posts/post-aaaa")).s, 404); // 直接打开链接也看不到
   assert.equal((await a("GET", `/users/${B}`)).profile.blocked, true); assert.equal((await a("GET", "/blocks")).users[0].nickname, "bb");
   await a("POST", "/blocks", { id: B, on: false }); assert.equal((await ids(a)).length, 2); assert.equal((await a("GET", "/posts/post-aaaa")).comments.length, 1);
 });

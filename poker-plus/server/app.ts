@@ -245,7 +245,8 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
   }; };
   const visible = (id: string, me: User | null) => {
     const r = idOk(id) ? get(`${postSql} WHERE p.id=?`, me?.id ?? "", id) : null;
-    return r && (!r.hidden || r.user_id === me?.id || isAdmin(me)) ? r : null;
+    if (!r || isAdmin(me)) return r;
+    return (!r.hidden || r.user_id === me?.id) && !blocks(me?.id, r.user_id) && !blocks(r.user_id, me?.id ?? "") ? r : null; // 拉黑后，直接打开链接也看不到对方的帖子
   };
   const notify = (to: string, me: User, type: string, post: string, message: string) => {
     if (to === me.id || blocks(to, me.id) || blocks(me.id, to) || (type.startsWith("like") && get("SELECT 1 FROM notifications WHERE user_id=? AND actor_id=? AND type=? AND post_id=?", to, me.id, type, post))) return;
@@ -339,7 +340,6 @@ export function createApp(db: DatabaseSync, opts: Opts = {}) {
     const me = user(c); if (!me) return fail(c, 401, "登录后才能评论");
     const b = await body(c), r = visible(c.req.param("id"), me), t = text(b.content, 500);
     if (!r) return fail(c, 404, "这篇内容已被删除"); if (!t) return fail(c, 400, "写点什么再发送");
-    if (blocks(r.user_id, me.id)) return fail(c, 403, "对方不接收你的评论");
     const ck = checkContent(t); if (!ck.isClean || dirty(t)) return fail(c, 400, ck.message ?? "内容里有不能发布的词");
     if (limited(`cm:${me.id}`, 60, 3600e3)) return fail(c, 429, "评论太频繁，请稍后再试");
     // 楼中楼只有两层：回复的回复也挂在最上面那条下面

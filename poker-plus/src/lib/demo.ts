@@ -30,14 +30,17 @@ for (const x of samples().reverse()) {
   x.comments.forEach((c, i) => cms.push({ id: `${x.id}-${i}`, post: x.id, parent_id: c.to === undefined ? null : `${x.id}-${c.to}`, user_id: `sample-user-${c.by}`, content: c.text, created_at: iso(ago(x.hours * 60 - 9 * (i + 1))), like_count: 0, liked: false, can_delete: false, profile: { nickname: nickOf(c.by), avatar_url: null } }));
 }
 const view = (p: any) => ({ ...p, hand: p.closed && p.user_id !== me.id ? cutHand(p.hand, p.cut) : p.hand });
+const shut = new Set<string>();
 export async function demoApi(method: string, path: string, body: any): Promise<any> {
   const [u, qs] = path.split("?"), q = new URLSearchParams(qs), seg = u.split("/").slice(1);
   if (u === "/login" || u === "/register") return { user: (user = { ...me, nick: body.nick || me.nick }) };
   if (u === "/logout") { user = null; return {}; }
   if (u === "/me") return method === "GET" ? { user } : { user: (user = { ...me, ...user, ...(body.nick && { nick: body.nick }), ...(body.bio !== undefined && { bio: body.bio }), ...(body.avatar && { avatar_url: body.avatar }) }) };
-  if (seg[0] === "users") return { profile: { id: seg[1], nickname: seg[1] === me.id ? user?.nick ?? me.nick : nickOf(seg[1].slice(-1) as Who), bio: seg[1] === me.id ? "" : BIO, avatar_url: null, post_count: posts.filter((p) => p.user_id === seg[1]).length } };
-  if (u === "/posts" && method === "GET") { let r = posts.filter((p) => (q.get("user") ? p.user_id === q.get("user") : p.listed) && (!q.get("type") || p.type === q.get("type")) && (!q.get("liked") || p.liked) && (!q.get("q") || (p.title + p.body + p.tags).includes(q.get("q")!))); if (q.get("sort") === "hot") r = [...r].sort((a, b) => b.like_count * 2 + b.comment_count * 3 + b.vote_count - a.like_count * 2 - a.comment_count * 3 - a.vote_count); return { posts: r.map(view), more: false }; }
+  if (seg[0] === "users") return { profile: { blocked: shut.has(seg[1]), id: seg[1], nickname: seg[1] === me.id ? user?.nick ?? me.nick : nickOf(seg[1].slice(-1) as Who), bio: seg[1] === me.id ? "" : BIO, avatar_url: null, post_count: posts.filter((p) => p.user_id === seg[1]).length } };
+  if (u === "/posts" && method === "GET") { let r = posts.filter((p) => !shut.has(p.user_id) && (q.get("user") ? p.user_id === q.get("user") : p.listed) && (!q.get("type") || p.type === q.get("type")) && (!q.get("liked") || p.liked) && (!q.get("q") || (p.title + p.body + p.tags).includes(q.get("q")!))); if (q.get("sort") === "hot") r = [...r].sort((a, b) => b.like_count * 2 + b.comment_count * 3 + b.vote_count - a.like_count * 2 - a.comment_count * 3 - a.vote_count); return { posts: r.map(view), more: false }; }
   if (u === "/posts") { const o = posts.find((p) => p.id === body.id); o ? Object.assign(o, withCut(body)) : add(body); return {}; }
+  if (u === "/config") return { reset: false, contact: "" };
+  if (u === "/blocks") { if (method === "GET") return { users: [...shut].map((id) => ({ id, nickname: nickOf(id.slice(-1) as Who), avatar_url: null })) }; body.on === false ? shut.delete(body.id) : shut.add(body.id); return { blocked: body.on !== false }; }
   if (u === "/notifications") return { notifications: [] };
   if (u === "/likes") { const x = body.type === "post" ? posts.find((p) => p.id === body.id) : cms.find((c) => c.id === body.id); x.liked = body.on; x.like_count += body.on ? 1 : -1; return { liked: x.liked, count: x.like_count }; }
   if (seg[0] === "comments") { const i = cms.findIndex((c) => c.id === seg[1]); if (i >= 0) { posts.find((p) => p.id === cms[i].post).comment_count--; cms.splice(i, 1); } return {}; }
