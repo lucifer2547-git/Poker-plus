@@ -68,7 +68,7 @@ export function LibHead() {
 }
 /** 唯一的主操作。有没记完的牌时，接着记优先 */
 export function RecordCta() {
-  const d = getDraft(), [, bump] = useState(0), into = currentFolder(), to = ls.get("pp_mode", "/flash");
+  const d = getDraft(), [, bump] = useState(0), into = currentFolder(), to = lastMode();
   return <div className="foot cta">{into && <span className="into">记到“{into}”<button className="ib" aria-label="不放进这个文件夹" onClick={() => { ls.set("pp_folder", null); bump((n) => n + 1); }}><X /></button></span>}
     {d ? <div className="two"><button className="btn pri" onClick={() => nav("/play")}>接着记</button><button className="btn" onClick={() => nav(to)}>记新的</button></div> : <button className="btn pri" onClick={() => nav(to)}>记一手</button>}</div>;
 }
@@ -87,8 +87,11 @@ export function Home() {
 
 // ---- 记牌的四种方式，在同一个页头里切换，记住上次用的 ----
 const MODES = [["/flash", "极速"], ["/quick", "从翻牌"], ["/new", "全程"], ["/text", "文字"]];
+const isMode = (p: unknown) => MODES.some(([to]) => to === p);
+/** 上次用的记牌方式。存的值不认识就用极速，否则“记一手”会跳回首页，看起来像没反应 */
+const lastMode = () => { const p = ls.get("pp_mode", "/flash"); return isMode(p) ? p : "/flash"; };
 function ModeBar({ onClose }: { onClose?: () => void }) {
-  const path = usePath(); useEffect(() => { ls.set("pp_mode", path); }, [path]);
+  const path = usePath(); useEffect(() => { if (isMode(path)) ls.set("pp_mode", path); }, [path]);
   return <header className="bar"><button className="ib" aria-label="返回" onClick={onClose ?? (() => back("/"))}><X /></button><h1 className="sr-only">记一手</h1><nav className="mtabs" aria-label="记录方式">{MODES.map(([to, t]) => <a key={to} {...link(to, true)} aria-current={path === to ? "page" : undefined}>{t}</a>)}</nav><span className="w-11" /></header>;
 }
 

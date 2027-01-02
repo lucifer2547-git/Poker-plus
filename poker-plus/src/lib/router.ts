@@ -19,7 +19,9 @@ if (!DEMO) {
 let mem = ["/"]; const subs = new Set<() => void>(); const fire = () => { popped = false; subs.forEach((f) => f()); scrollTo(0, 0); };
 const cur = () => (DEMO ? mem[mem.length - 1] : location.pathname);
 export const here = cur;
-export const usePath = () => useSyncExternalStore((f) => { subs.add(f); addEventListener("popstate", f); return () => { subs.delete(f); removeEventListener("popstate", f); }; }, cur);
+// 返回时只挂一个监听，一次通知所有人。各挂各的话，浏览器会在两个监听之间先刷新一部分界面：正要离开的页面会拿到新地址
+addEventListener("popstate", () => subs.forEach((f) => f()));
+export const usePath = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, cur);
 export function nav(to: string, replace = false) {
   if (DEMO) { replace ? (mem[mem.length - 1] = to) : mem.push(to); }
   else if (replace) history.replaceState({ ...history.state, y: 0 }, "", to); else { keepY(); history.pushState({ n: (history.state?.n ?? 0) + 1 }, "", to); }
