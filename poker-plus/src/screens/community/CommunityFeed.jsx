@@ -24,6 +24,7 @@ export default function CommunityFeed({ onNavigate }) {
       <main><h1 className="sr-only">社区</h1>
         {error && !posts.length ? <div className="empty" style={{ padding: '40px 20px' }}><p>{error}</p><button className="link" style={{ marginLeft: -8 }} onClick={refresh}>重新加载</button></div>
           : <PostList posts={posts} loading={loading} onNavigate={onNavigate} empty="还没有人分享" />}
+        {!hasMore && posts.some(p => p.user_id.startsWith('sample-user-')) && <p className="mute feed-n">内测中，部分帖子是测试内容</p>}
       </main>
     </div>
   );

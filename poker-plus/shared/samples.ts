@@ -1,4 +1,4 @@
-// 社区的示例帖子：刚上线没什么内容时，用来看版式和玩法。账号名都带“（示例）”，标签都有 #示例，不冒充真实用户。
+// 内测期间社区的占位帖子：还没对外公测，先让页面有内容可看。说明写在账号主页和社区列表末尾；公测前设 SAMPLES=off 整批清掉。
 // 服务器（server/samples.ts）和体验版（src/lib/demo.ts）共用这一份。
 import { newHand, stateAt, streetEnd, type Hand } from "./hand.ts";
 import { parseShorthand } from "./shorthand.ts";
@@ -7,9 +7,8 @@ export type Who = "A" | "B" | "C" | "D";
 export type Sample = { id: string; by: Who; hours: number; title: string; body: string; tags: string[]; hand: Hand | null; ask: number | null; cut: number | null; likes: Who[]; votes: Partial<Record<Who, string>>; comments: { by: Who; text: string; to?: number }[] };
 export const WHO: Who[] = ["A", "B", "C", "D"];
 const NAME: Record<Who, string> = { A: "小满", B: "老周", C: "Kenji", D: "阿宁" };
-/** 公开的服务器上必须带标记；体验版是私人的，只看版式，用 plain */
-export const nickOf = (w: Who, plain = false) => (plain ? NAME[w] : `${NAME[w]}（示例）`);
-export const BIO = "示例账号，帖子和评论都是测试内容";
+export const nickOf = (w: Who) => NAME[w];
+export const BIO = "内测账号，帖子和评论都是测试内容";
 
 const hand = (t: string): Hand => { const r = parseShorthand(t, { sb: 1, bb: 2, n: 6 }); if (!r.hand) throw new Error(r.error ?? "示例牌谱写错了"); return r.hand; };
 /** 我在这条街上最后一次行动的位置，投票就停在这之前 */
@@ -17,7 +16,7 @@ const myTurn = (h: Hand, street: number) => { let at = -1; h.events.forEach((e, 
 type Raw = Partial<Omit<Sample, "hand" | "ask" | "cut">> & { by: Who; hours: number; hand?: Hand; vote?: number; upto?: number };
 const make = (id: string, { hand: h, vote, upto, ...o }: Raw): Sample => {
   const ask = h && vote !== undefined ? myTurn(h, vote) : null;
-  return { title: "", body: "", likes: [], votes: {}, comments: [], ...o, id: `sample-${id}`, tags: [...(o.tags ?? []), "示例"], hand: h ?? null, ask, cut: ask ?? (h && upto !== undefined ? streetEnd(h, upto) : null) };
+  return { title: "", body: "", likes: [], votes: {}, comments: [], ...o, id: `sample-${id}`, tags: o.tags ?? [], hand: h ?? null, ask, cut: ask ?? (h && upto !== undefined ? streetEnd(h, upto) : null) };
 };
 
 export const samples = (): Sample[] => [
