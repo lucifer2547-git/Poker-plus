@@ -56,17 +56,17 @@ def main():
     old=[{'id':1700000000000,'date':'2026/4/20 21:03:11','potSize':50,'sbAmount':1,'bbAmount':2,'isV2Mode':True,'gameNotes':'旧笔记','players':[{'id':0,'name':'BTN','isHero':False,'knownCards':[cd('Jh'),cd('Th')]},{'id':1,'name':'Hero','isHero':True,'knownCards':[cd('Qs'),cd('Qd')]}],'history':[{'isDivider':True,'cards':[]},A('Hero','Bet 10'),A('BTN','Call 10'),{'isDivider':True,'cards':[cd('9h'),cd('8h'),cd('2c')]},A('Hero','Check'),A('BTN','Bet 15'),A('Hero','Call 15'),{'isWinLog':True,'player':'👑','action':'Hero 赢下底池: 50'}]}]
     o.evaluate("([x,l])=>{localStorage.setItem('pokerSavedGames',JSON.stringify(x));localStorage.setItem('poker_ledger_records',JSON.stringify(l))}",[old,[{'id':'1','date':'2026-04-01','sb':1,'bb':2,'buyIn':200,'cashOut':350,'profit':150,'location':'老地方','createdAt':'2026-04-01T00:00:00Z'}]]); o.goto(B); o.wait_for_timeout(800); assert rows(o)==1 and '+25' in o.inner_text('.hrow'); o.reload(); o.wait_for_timeout(500); assert rows(o)==1; o.goto(B+'/tools/ledger'); o.wait_for_timeout(500); assert o.get_by_text('老地方').count(); ok('旧牌谱和旧账本自动导入且不重复')
     for u in ['/tools/equity','/tools/tableLedger','/search','/about','/feedback','/likes','/notifications','/feed','/data']: q.goto(B+u); q.wait_for_timeout(250); assert len(q.inner_text('body'))>5,u
-    # 输赢分析：只看资金记录，不受牌谱影响；筛选、换角度、归行程
+    # 输赢分析：只看资金记录，不受牌谱影响；筛选、换角度
     an=watch(b.new_context(viewport=M).new_page()); an.goto(B+'/icon.svg'); an.evaluate("l=>localStorage.setItem('poker_ledger_records',JSON.stringify(l))",[{'id':str(i),'date':d,'sb':1,'bb':2,'buyIn':200,'cashOut':200+x,'profit':x,'location':l,'duration':h} for i,(d,x,l,h) in enumerate([('2026-10-01',150,'家',5),('2026-10-02',-50,'澳门',4),('2026-10-03',300,'澳门',6),('2026-08-10',-100,'家',0)])])
     an.goto(B+'/flash'); cards('Ah','Kh',q=an); btn('跳过',q=an).click(); btn('赢',True,an).click(); an.locator('.wl input').fill('999'); btn('保存',True,an).click(); an.wait_for_url('**/h/*')
     an.goto(B+'/data'); an.wait_for_selector('.total'); assert an.inner_text('.total b')=='+300',an.inner_text('.total')
     V=lambda t: an.locator('.vtabs button',has_text=t).click()
     V('地点'); assert an.locator('.hb button').count()==2 and '澳门' in an.locator('.hb button').first.inner_text() and '+250' in an.locator('.hb button').first.inner_text()
-    V('时间'); assert an.locator('.cols button').count()==3; an.locator('.cols button').first.click(); an.locator('.read button').click(); assert an.locator('.sheet .lrows li').count()==1; btn('关闭',q=an).click()
-    V('行程'); btn('新行程',q=an).click(); an.get_by_label('名字').fill('国庆'); an.get_by_label('从').fill('2026-10-02'); btn('归入这 2 场',q=an).click(); an.wait_for_selector('.hb'); assert '国庆' in an.locator('.hb button').first.inner_text()
-    an.locator('.flt button',has_text='全部地点').click(); an.locator('.sheet li button',has_text='家').click(); btn('好',True,an).click(); assert an.inner_text('.total b')=='+50'; btn('清除筛选',q=an).click(); an.reload(); an.wait_for_selector('.hb'); assert '国庆' in an.inner_text('.hb')
-    V('日历'); assert an.locator('button.cd').count()==3; V('趋势'); an.locator('.plot').focus(); an.keyboard.press('Home'); assert '累计' in an.inner_text('.read')
-    ok('输赢分析只看资金记录，筛选和行程都对')
+    V('时间'); btn('按月',True,an).click(); assert an.locator('.cols button').count()==3; an.locator('.cols button').first.click(); an.locator('.read button').click(); assert an.locator('.sheet .lrows li').count()==1; btn('关闭',q=an).click()
+    btn('日历',True,an).click(); assert an.locator('button.cd').count()==3; btn('趋势',True,an).click(); an.locator('.plot').focus(); an.keyboard.press('Home'); assert '累计' in an.inner_text('.read'); an.mouse.move(2,2); an.reload(); an.wait_for_selector('.ax'); T=[x.replace('−','-') for x in an.locator('.ax small').all_inner_texts()]; assert T==['-100','0','100','200','300'],T; assert '最大回撤' in an.inner_text('.read') and an.locator('.dip').count()==1
+    an.locator('.flt button',has_text='全部地点').click(); an.locator('.sheet li button',has_text='家').click(); btn('好',True,an).click(); assert an.inner_text('.total b')=='+50'; btn('清除筛选',q=an).click(); assert an.inner_text('.total b')=='+300'
+    V('盲注'); an.reload(); an.wait_for_selector('.hb'); assert '1/2' in an.inner_text('.hb')
+    ok('输赢分析只看资金记录，筛选和三种看法都对')
     # 地址不变的文件必须每次核对新版，否则上线后用户还在用旧版
     for u in ['/','/index.html','/sw.js','/about']: h=p.request.get(B+u).headers; assert h.get('cache-control')=='no-cache',(u,h)
     ok('首页每次都核对新版')
