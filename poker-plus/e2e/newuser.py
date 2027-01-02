@@ -10,7 +10,7 @@ def check(name,ok,info=''):
     else: bad.append(name); print('FAIL',name,info)
 def start():
     global srv
-    srv=subprocess.Popen(['node','--no-warnings','server/index.ts'],cwd=APP,env={**os.environ,'DATA_DIR':DATA,'PORT':PORT},stdout=subprocess.DEVNULL,stderr=open('/tmp/nu.log','a'))
+    srv=subprocess.Popen(['node','--no-warnings','server/index.ts'],cwd=APP,env={**os.environ,'DATA_DIR':DATA,'PORT':PORT,'SAMPLES':'off'},stdout=subprocess.DEVNULL,stderr=open('/tmp/nu.log','a'))
     for _ in range(60):
         try: urllib.request.urlopen(B+'/api/health',timeout=1); return
         except Exception: time.sleep(.1)
