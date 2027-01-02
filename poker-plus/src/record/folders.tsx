@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, FolderInput, FolderPlus, Pencil, Star, Trash2, X } from "lucide-react";
+import { ChevronLeft, FolderInput, FolderPlus, Pencil, Star, Trash2, X, SquarePen } from "lucide-react";
 import { cardText, isCard } from "../../shared/cards.ts";
 import { heroIndex, type Hand } from "../../shared/hand.ts";
 import { ask } from "../lib/api.ts";
 import { back, nav } from "../lib/router.ts";
 import { folderOf, handsOf, ls, patchHands, removeMany, uid, useStore, type Rec } from "../lib/store.ts";
-import { dayKey, dayName, Days, HandRow, LibHead, netOf, RecordCta } from "./record.tsx";
+import { dayKey, dayName, Days, HandRow, LibHead, netOf } from "./record.tsx";
 import { Bar, Pcs, Sheet, money, toast, tone } from "./ui.tsx";
 
 const monthName = (k: string) => { const [y, m] = k.split("-"); return +y === new Date().getFullYear() ? `${+m} 月` : `${y} 年 ${+m} 月`; };
@@ -27,14 +27,13 @@ export function Folders() {
     {!hands.length && <p className="empty">还没有牌谱</p>}
     <div className="flist">{dim === "t" ? months.map((m) => <section key={m}><h2>{monthName(m)}</h2>{groups.filter(([k]) => k.startsWith(m)).map(([k, rs]) => <Tile key={k} to={`/folder/t/${k}`} name={dayName(k)} rs={rs} />)}</section>)
       : <>{named.sort((a, b) => a[0].localeCompare(b[0], "zh-CN")).map(([k, rs]) => <Tile key={k} to={`/folder/n/${encodeURIComponent(k)}`} name={k} rs={rs} />)}{loose && <Tile to="/folder/n/" name="未归类" rs={loose} />}</>}</div>
-    {make && <MoveSheet title="新建文件夹" hands={hands} onClose={() => setMake(false)} onDone={(name) => { setMake(false); ls.set("pp_folder", { name, at: Date.now() }); nav("/"); toast(`接下来记的牌会放进“${name}”`); }} fresh />}
-    <RecordCta /></main>;
+    {make && <MoveSheet title="新建文件夹" hands={hands} onClose={() => setMake(false)} onDone={(name) => { setMake(false); ls.set("pp_folder", { name, at: Date.now() }); nav("/"); toast(`接下来记的牌会放进“${name}”`); }} fresh />}</main>;
 }
 
 /** 收藏：只有列表 */
 export function Starred() {
   const s = useStore(), rs = handsOf(s).filter((r) => r.data.star);
-  return <main className="rec page tabbed"><LibHead />{s.ready && !rs.length && <p className="empty">还没有收藏</p>}<Days rs={rs} /><RecordCta /></main>;
+  return <main className="rec page tabbed"><LibHead />{s.ready && !rs.length && <p className="empty">还没有收藏</p>}<Days rs={rs} /></main>;
 }
 
 export function Find() {
@@ -63,7 +62,7 @@ export function FolderPage({ dim, id }: { dim: string; id: string }) {
     <div>{rs.slice(0, shown).map((r) => <HandRow key={r.id} id={r.id} h={r.data} showFolder={dim !== "n"} picked={sel ? sel.has(r.id) : undefined} onPick={sel ? () => { const n = new Set(sel); n.has(r.id) ? n.delete(r.id) : n.add(r.id); setSel(n); } : undefined} />)}</div>
     {rs.length > shown && <button className="link c" onClick={() => setShown(shown + 60)}>再看 60 手</button>}
     {sel ? <div className="foot acts4"><button disabled={!ids.length} onClick={() => setMove(true)}><FolderInput />移动</button><button disabled={!ids.length} onClick={async () => { const on = !rs.filter((r) => sel.has(r.id)).every((r) => r.data.star); await patchHands(ids, () => ({ star: on })); done(); toast(on ? "已收藏" : "已取消收藏"); }}><Star />收藏</button><button className="danger" disabled={!ids.length} onClick={del}><Trash2 />删除</button><button onClick={() => setSel(null)}><X />完成</button></div>
-      : dim === "n" && <div className="foot"><button className="btn pri" onClick={record}>{canName ? "在这里记一手" : "记一手"}</button></div>}
+      : dim === "n" && <div className="foot"><button className="key key-s" aria-label={canName ? "在这里记一手" : "记一手"} onClick={record}>{!rs.length && "记一手"}<SquarePen aria-hidden /></button></div>}
     {move && <MoveSheet title={`把 ${ids.length} 手移到`} hands={all} now={dim === "n" ? id : undefined} onClose={() => setMove(false)} onDone={to} />}
     {ren && <MoveSheet title="改名" ok="改名" fresh hands={[]} onClose={() => setRen(false)} onDone={rename} />}
   </main>;

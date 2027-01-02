@@ -66,12 +66,6 @@ export function LibHead() {
   return <><header className="mast"><span className="logo" translate="no">Poker+</span><div><a className="ib" aria-label="输赢分析" {...link("/data")}><TrendingUp /></a><a className="ib" aria-label="搜索手牌" {...link("/find")}><Search /></a></div></header>
     <h1 className="sr-only">牌谱</h1><nav className="ltabs" aria-label="牌谱分类">{[["/", "最近"], ["/folder/star", "收藏"], ["/folders", "文件夹"]].map(([to, t]) => <a key={to} {...link(to, true)} aria-current={path === to ? "page" : undefined}>{t}</a>)}</nav></>;
 }
-/** 唯一的主操作。有没记完的牌时，接着记优先 */
-export function RecordCta() {
-  const d = getDraft(), [, bump] = useState(0), into = currentFolder(), to = lastMode();
-  return <div className="foot cta">{into && <span className="into">记到“{into}”<button className="ib" aria-label="不放进这个文件夹" onClick={() => { ls.set("pp_folder", null); bump((n) => n + 1); }}><X /></button></span>}
-    {d ? <div className="two"><button className="btn pri" onClick={() => nav("/play")}>接着记</button><button className="btn" onClick={() => nav(to)}>记新的</button></div> : <button className="btn pri" onClick={() => nav(to)}>记一手</button>}</div>;
-}
 const RECENT = 20;
 export function Home() {
   const s = useStore(), hands = handsOf(s), park = parked(s);
@@ -81,15 +75,14 @@ export function Home() {
     {s.ready && !hands.length && <p className="empty">还没有牌谱</p>}
     {hands[0] && <Lead id={hands[0].id} h={hands[0].data} />}
     <Days rs={hands.slice(0, RECENT)} skipFirst />
-    {hands.length > RECENT && <a className="link c" {...link("/folders")}>全部 {hands.length} 手</a>}
-    <RecordCta /></main>;
+    {hands.length > RECENT && <a className="link c" {...link("/folders")}>全部 {hands.length} 手</a>}</main>;
 }
 
 // ---- 记牌的四种方式，在同一个页头里切换，记住上次用的 ----
 const MODES = [["/flash", "极速"], ["/quick", "从翻牌"], ["/new", "全程"], ["/text", "文字"]];
 const isMode = (p: unknown) => MODES.some(([to]) => to === p);
 /** 上次用的记牌方式。存的值不认识就用极速，否则“记一手”会跳回首页，看起来像没反应 */
-const lastMode = () => { const p = ls.get("pp_mode", "/flash"); return isMode(p) ? p : "/flash"; };
+export const lastMode = () => { const p = ls.get("pp_mode", "/flash"); return isMode(p) ? p : "/flash"; };
 function ModeBar({ onClose }: { onClose?: () => void }) {
   const path = usePath(); useEffect(() => { if (isMode(path)) ls.set("pp_mode", path); }, [path]);
   return <header className="bar"><button className="ib" aria-label="返回" onClick={onClose ?? (() => back("/"))}><X /></button><h1 className="sr-only">记一手</h1><nav className="mtabs" aria-label="记录方式">{MODES.map(([to, t]) => <a key={to} {...link(to, true)} aria-current={path === to ? "page" : undefined}>{t}</a>)}</nav><span className="w-11" /></header>;
