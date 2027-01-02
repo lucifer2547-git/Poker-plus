@@ -74,5 +74,6 @@ def main():
     k=watch(b.new_context(viewport=M).new_page()); k.goto(B); k.evaluate("localStorage.setItem('pp_mode','\"/\"')"); k.reload()
     for i,m in enumerate(['/flash','/quick','/new','/text']*2): btn('记一手',True,k).click(); k.wait_for_selector('.mtabs',timeout=3000); k.locator(f'.mtabs a[href="{m}"]').click(); k.wait_for_url('**'+m); btn('返回',q=k).click() if i%2 else k.go_back(); k.wait_for_selector('.cta')
     ok('反复进出，记一手一直能用')
+    p.goto(B+'/feed'); p.wait_for_selector('.fab[data-show=true]'); p.locator('.fab').click(); btn('发起讨论').click(); p.wait_for_url(lambda u:u.endswith(('/talk','/login'))); p.go_back(); p.evaluate("localStorage.removeItem('pp_after')"); p.wait_for_timeout(500); p.locator('.fab').click(); btn('分享一手牌').click(); p.wait_for_timeout(300); n=p.locator('.pickl .hrow').count(); p.keyboard.press('Escape'); p.locator('.tabbar a').first.click(); p.wait_for_timeout(300); assert n>0 and p.locator('.fab[data-show=false]').count()==1; ok('社区的＋能展开，分享和讨论都能进，离开社区就收走')
     ok('其余页面都能打开'); print('页面报错:',er or '无'); assert not er; b.close()
 main()

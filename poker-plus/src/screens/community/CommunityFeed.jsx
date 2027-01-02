@@ -5,7 +5,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
 import { isBack } from '../../lib/router.ts';
 import PostList from '../../components/community/PostList';
-import { ShareCta } from '../../components/BottomTabBar';
 
 let last = false;
 export default function CommunityFeed({ onNavigate }) {
@@ -26,7 +25,6 @@ export default function CommunityFeed({ onNavigate }) {
         {error && !posts.length ? <div className="empty" style={{ padding: '40px 20px' }}><p>{error}</p><button className="link" style={{ marginLeft: -8 }} onClick={refresh}>重新加载</button></div>
           : <PostList posts={posts} loading={loading} onNavigate={onNavigate} empty="还没有人分享" />}
       </main>
-      <ShareCta />
     </div>
   );
 }
