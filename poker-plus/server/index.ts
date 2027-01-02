@@ -30,6 +30,8 @@ if (existsSync(dist)) {
     const t = esc(m.title || `${m.nick} 的一手牌`);
     return c.html(html.replace(/<title>.*?<\/title>/, () => `<title>${t} | Poker+</title><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(m.nick)} 分享了一手牌，点开看完整过程，说说你会怎么打"><meta property="og:type" content="article">`));
   });
+  // 首页、sw.js 这些地址不变的文件每次都要问服务器有没有新版。不写的话浏览器会自己决定缓存多久，发了新版用户还在用旧版
+  app.use("*", async (c, next) => { await next(); if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-cache"); });
   app.use("*", serveStatic({ root }));
   app.get("*", (c) => { c.header("cache-control", "no-cache"); return c.html(html); });
 }

@@ -56,6 +56,9 @@ def main():
     old=[{'id':1700000000000,'date':'2026/4/20 21:03:11','potSize':50,'sbAmount':1,'bbAmount':2,'isV2Mode':True,'gameNotes':'旧笔记','players':[{'id':0,'name':'BTN','isHero':False,'knownCards':[cd('Jh'),cd('Th')]},{'id':1,'name':'Hero','isHero':True,'knownCards':[cd('Qs'),cd('Qd')]}],'history':[{'isDivider':True,'cards':[]},A('Hero','Bet 10'),A('BTN','Call 10'),{'isDivider':True,'cards':[cd('9h'),cd('8h'),cd('2c')]},A('Hero','Check'),A('BTN','Bet 15'),A('Hero','Call 15'),{'isWinLog':True,'player':'👑','action':'Hero 赢下底池: 50'}]}]
     o.evaluate("([x,l])=>{localStorage.setItem('pokerSavedGames',JSON.stringify(x));localStorage.setItem('poker_ledger_records',JSON.stringify(l))}",[old,[{'id':'1','date':'2026-04-01','sb':1,'bb':2,'buyIn':200,'cashOut':350,'profit':150,'location':'老地方','createdAt':'2026-04-01T00:00:00Z'}]]); o.goto(B); o.wait_for_timeout(800); assert rows(o)==1 and '+25' in o.inner_text('.hrow'); o.reload(); o.wait_for_timeout(500); assert rows(o)==1; o.goto(B+'/tools/ledger'); o.wait_for_timeout(500); assert o.get_by_text('老地方').count(); ok('旧牌谱和旧账本自动导入且不重复')
     for u in ['/tools/equity','/tools/tableLedger','/search','/about','/feedback','/likes','/notifications','/feed','/data']: q.goto(B+u); q.wait_for_timeout(250); assert len(q.inner_text('body'))>5,u
+    # 地址不变的文件必须每次核对新版，否则上线后用户还在用旧版
+    for u in ['/','/index.html','/sw.js','/about']: h=p.request.get(B+u).headers; assert h.get('cache-control')=='no-cache',(u,h)
+    ok('首页每次都核对新版')
     # 反复进出记牌页：退出后“记一手”必须还能用；手机里存错的旧值也要能恢复
     k=watch(b.new_context(viewport=M).new_page()); k.goto(B); k.evaluate("localStorage.setItem('pp_mode','\"/\"')"); k.reload()
     for i,m in enumerate(['/flash','/quick','/new','/text']*2): btn('记一手',True,k).click(); k.wait_for_selector('.mtabs',timeout=3000); k.locator(f'.mtabs a[href="{m}"]').click(); k.wait_for_url('**'+m); btn('返回',q=k).click() if i%2 else k.go_back(); k.wait_for_selector('.cta')
