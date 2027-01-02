@@ -1,0 +1,7 @@
+{
+  "appId": "com.haregames.pokerplus",
+  "appName": "Poker+",
+  "webDir": "dist-app",
+  "backgroundColor": "#120e0a",
+  "ios": { "contentInset": "never", "allowsLinkPreview": false, "zoomEnabled": false }
+}

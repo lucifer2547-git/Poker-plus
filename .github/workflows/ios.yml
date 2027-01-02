@@ -1,0 +1,43 @@
+# 在云端 Mac 上编译 iOS 版，在模拟器里走一遍主流程并截图。没有苹果开发者账号也能跑；不签名、不上传。
+name: iOS 编译和模拟器检查
+on:
+  push:
+    branches: [v2]
+    paths: ['poker-plus/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  ios:
+    if: github.repository_owner == 'lucifer2547-git'
+    runs-on: xcode-27
+    timeout-minutes: 50
+    defaults: { run: { working-directory: poker-plus } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - name: 正式配置能编译（真机架构，不签名）
+        run: |
+          npm run ios
+          cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=$(node -p "require('../../package.json').version") CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER build 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*App/|BUILD" || true
+          grep -q "BUILD SUCCEEDED" /tmp/build.log
+          A=/tmp/dd/Build/Products/Release-iphoneos/App.app; ls $A; plutil -p $A/Info.plist | grep -iE "version|bundle|usage|encrypt|Orientation" ; test -f $A/PrivacyInfo.xcprivacy
+      - name: 模拟器里走一遍
+        run: |
+          npx vite build >/dev/null
+          DATA_DIR=/tmp/pp SAMPLES=on PORT=8790 nohup node --no-warnings server/index.ts > /tmp/server.log 2>&1 &
+          VITE_SITE=http://localhost:8790 npm run ios >/dev/null
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
+          D=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat();const x=d.filter(x=>/Pro Max/.test(x.name)).pop()??d.find(x=>/iPhone/.test(x.name));console.log(x.udid);console.error(x.name)')
+          xcrun simctl boot $D || true; xcrun simctl bootstatus $D -b >/dev/null
+          cd ios/App && xcodebuild test -project App.xcodeproj -scheme App -destination "id=$D" -derivedDataPath /tmp/dd2 -resultBundlePath /tmp/r.xcresult 2>&1 | tee /tmp/test.log | grep -E "error:|Test Case|没看到|TEST|failed" || true
+          tail -5 /tmp/server.log; grep -q "TEST SUCCEEDED" /tmp/test.log
+      - name: 取出截图
+        if: always()
+        run: mkdir -p /tmp/shots && xcrun xcresulttool export attachments --path /tmp/r.xcresult --output-path /tmp/shots || true; cp /tmp/test.log /tmp/build.log /tmp/shots/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-shots, path: /tmp/shots, retention-days: 7 }

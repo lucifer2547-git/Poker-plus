@@ -1,12 +1,14 @@
 {
   "name": "poker-plus",
   "private": true,
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "Poker+ Mobile MVP App",
   "type": "module",
   "scripts": {
     "dev": "node --no-warnings --watch server/index.ts & vite",
     "build": "vite build",
+    "build:app": "VITE_APP=1 npx vite build --outDir dist-app",
+    "ios": "npm run build:app && cap sync ios",
     "start": "node --no-warnings server/index.ts",
     "demo": "vite build --config vite.config.demo.js",
     "test": "vitest run && node --no-warnings --test server/test/*.test.ts",

@@ -1,6 +1,6 @@
 // 网页和手机 App 的差别都收在这里。网页构建时 APP 是 false，下面这些分支会整段去掉。
 export const APP = import.meta.env.VITE_APP === "1";
-const SITE = "https://poker-plus.hare-games.com";
+const SITE = import.meta.env.VITE_SITE || "https://poker-plus.hare-games.com"; // VITE_SITE 只在自动测试里用
 /** 接口和头像的前缀：App 里页面装在本机，要写全地址 */
 export const HOST = APP ? SITE : "";
 /** 分享出去的链接一律用正式网址 */
